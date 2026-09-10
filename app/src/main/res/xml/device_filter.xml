@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+		<usb-device vendor-id="1659" product-id="8963" />
+		<usb-device vendor-id="1659" product-id="9553" />
+		<usb-device vendor-id="1659" product-id="8964" />   
+		<usb-device vendor-id="1659" product-id="9475" />
+		<usb-device vendor-id="5396" product-id="1" />
+		<!--<usb-device vendor-id="11030" product-id="48343" />-->
+		<!-- <usb-device vendor-id="1027" product-id="24593" />-->
+		<!--<usb-device vendor-id="11030" product-id="48342" />-->
+<!-- usb-device vendor-id="1659=0x067B" product-id="8963=0x2303" -->
+<!-- usb-device vendor-id="1659=0x067B" product-id="9553=0x2551" -->
+<!-- usb-device vendor-id="1659=0x067B" product-id="8964=0x2304" -->
+<!-- usb-device vendor-id="1659=0x067B" product-id="9475=0x2503" -->
+
+	<!--SU-100 VirtualCom product-id="0xB320"-->
+	<usb-device vendor-id="3386" product-id="45856"/>
+	<!--SI-100 VirtualCom product-id="0x0C8A"-->
+	<usb-device vendor-id="3386" product-id="3210"/>
+	<!--PP-7600 PrinterClass product-id="0x0378", VirtualCom product-id="0x0379"-->
+	<usb-device vendor-id="3386" product-id="888"/>
+	<usb-device vendor-id="3386" product-id="889"/>
+	<!--PP-9500K PrinterClass product-id="0x03D0", VirtualCom product-id="0x03E0"-->
+	<usb-device vendor-id="3386" product-id="976"/>
+	<usb-device vendor-id="3386" product-id="992"/>
+
+</resources>

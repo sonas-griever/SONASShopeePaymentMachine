@@ -1,0 +1,9 @@
+rootProject.name = "SONASShopeePaymentMachine"
+include ':app'
+include ':AndroidTools'
+include ':AndroidSerialportApi'
+include ':AndroidSONASProtocol'
+
+project(':AndroidTools').projectDir = new File(settingsDir,'../AndroidTools/AndroidTools')
+project(':AndroidSerialportApi').projectDir = new File(settingsDir,'../AndroidSerialportApi/AndroidSerialportApi')
+project(':AndroidSONASProtocol').projectDir = new File(settingsDir,'../AndroidSONASProtocol/AndroidSONASProtocol')

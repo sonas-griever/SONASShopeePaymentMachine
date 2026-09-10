@@ -1,0 +1,141 @@
+plugins {
+    id 'com.android.application'
+}
+
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
+android {
+    buildFeatures {
+        buildConfig true
+    }
+    signingConfigs {
+        debug {
+            storeFile file('C:\\Users\\Administrator\\.android\\debug.keystore')
+        }
+    }
+    useLibrary 'org.apache.http.legacy'
+    namespace="sonas.griever.shopee.amain"
+
+    compileSdkVersion 30
+
+    defaultConfig {
+        applicationId "sonas.griever.shopee.amain"
+        minSdkVersion 24
+        targetSdkVersion 30
+        versionCode 1
+        versionName "1.0"
+        multiDexEnabled true
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters 'armeabi-v7a'
+        }
+
+        buildConfigField "String", "S3_ACCESS_KEY", "\"${localProperties.getProperty('s3.accessKey', '')}\""
+        buildConfigField "String", "S3_SECRET_KEY", "\"${localProperties.getProperty('s3.secretKey', '')}\""
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    packagingOptions {
+        exclude 'META-INF/DEPENDENCIES'
+        exclude 'META-INF/LICENSE'
+        exclude 'META-INF/LICENSE.txt'
+        exclude 'META-INF/license.txt'
+        exclude 'META-INF/NOTICE'
+        exclude 'META-INF/NOTICE.txt'
+        exclude 'META-INF/notice.txt'
+        exclude 'META-INF/ASL2.0'
+        exclude("META-INF/*.kotlin_module")
+        exclude 'com/itextpdf/text/pdf/fonts/cmap_info.txt'
+    }
+    configurations {
+//        all*.exclude group: 'commons-codec', module: 'commons-codec'
+//        all*.exclude group: 'xmlbeans', module: 'xmlbeans'
+    }
+
+    packagingOptions {
+        pickFirst 'lib/*/*.so'
+//        pickFirst 'lib/x86_64/libPosLibUsb.so'
+//        pickFirst 'lib/x86/libPosLibUsb.so'
+//        pickFirst 'lib/armeabi-v7a/libPosLibUsb.so'
+//        pickFirst 'lib/arm64-v8a/libPosLibUsb.so'
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar','*.aar'])
+    implementation 'com.android.support:multidex:1.0.3'
+    implementation 'androidx.appcompat:appcompat:1.3.0'
+    implementation 'com.google.android.material:material:1.3.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.0.4'
+    implementation project(path: ':AndroidSONASProtocol')
+    implementation project(path: ':AndroidSerialportApi')
+    implementation project(path: ':AndroidTools')
+    implementation group: 'commons-codec', name: 'commons-codec', version: '1.11'
+
+    // Amplify core dependency
+//    implementation 'com.amplifyframework:core:2.2.0'
+//    implementation 'com.amplifyframework:aws-storage-s3:2.2.0'
+//    implementation 'com.amplifyframework:aws-auth-cognito:2.2.0'
+//    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
+
+    // Amplify core dependency
+    implementation 'com.amplifyframework:core:1.35.4'
+    // Support for Java 8 features
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
+    implementation 'com.amplifyframework:aws-storage-s3:1.35.4'
+    implementation 'com.amplifyframework:aws-auth-cognito:1.35.4'
+
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+//    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client\\commons-codec-1.11.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\commons-logging-1.2.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\fluent-hc-4.5.2.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\httpclient-4.5.9.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\httpclient-cache-4.5.9.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\httpcore-4.4.11.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\httpcomponents-client-new\\httpmime-4.5.9.jar')
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\core-2.3.0.jar')
+    // 新sdk
+    implementation files('D:\\JavaProject\\javaTools\\JAR\\pl2303\\pl2303multilib.jar')
+
+    testImplementation 'junit:junit:4.+'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.2'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.3.0'
+    implementation 'ch.acra:acra:4.6.1'
+
+    implementation ('com.amazonaws:aws-android-sdk-iot:2.70.+@aar') { transitive = true }
+    implementation ('com.amazonaws:aws-android-sdk-mobile-client:2.70.+@aar') { transitive = true }
+
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    implementation 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    implementation 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+
+    implementation ('software.amazon.awssdk.crt:aws-crt-android:0.30.+') {
+        exclude group: 'org.apache.httpcomponents', module: 'httpclient'
+        exclude group: 'org.apache.httpcomponents', module: 'httpcore'
+        exclude group: 'commons-logging', module: 'commons-logging'
+    }
+    implementation ('software.amazon.awssdk.iotdevicesdk:aws-iot-device-sdk:1.21.+') {
+        exclude group: 'software.amazon.awssdk.crt', module: 'aws-crt'
+    }
+
+    implementation 'software.amazon.awssdk:auth:2.20.+'
+
+//    configurations{
+//        all*.exclude group: 'com.google.code.gson'
+//    }
+
+}

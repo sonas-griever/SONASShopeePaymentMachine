@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/DialogLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" >
+
+    <TextView
+        android:id="@+id/Title_TV"
+        style="@style/title_tv" />
+
+    <LinearLayout
+        android:id="@+id/Loading_Layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="5dip" >
+
+        <ProgressBar
+            android:id="@+id/Loading_PB"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminate="false"
+            android:indeterminateDrawable="@drawable/loading_layer_large" />
+
+        <TextView
+            android:id="@+id/LoadingMsg_TV"
+            style="@style/room_type_tv.xlarge"
+            android:layout_width="wrap_content"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
+
+</RelativeLayout>

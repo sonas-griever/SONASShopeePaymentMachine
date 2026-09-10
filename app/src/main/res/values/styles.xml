@@ -1,0 +1,147 @@
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <style name="AppBaseTheme" parent="android:Theme.Light"></style>
+
+    <style name="AppTheme" parent="AppBaseTheme"></style>
+
+    <style name="mytheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:textColor">#000000</item>
+    </style>
+
+    <style name="dialog_title_tv" parent="@android:style/TextAppearance.Small">
+        <item name="android:layout_width">fill_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/style_dark_green</item>
+        <item name="android:typeface">monospace</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">42sp</item>
+    </style>
+
+    <style name="profile_data_tv" parent="@android:style/TextAppearance.Small">
+        <item name="android:layout_width">0dip</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">2</item>
+        <item name="android:textColor">@android:color/black</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">36sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="profile_data_et" parent="@android:style/Widget.EditText">
+        <item name="android:layout_width">0dip</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">4</item>
+        <item name="android:textColor">@android:color/black</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textSize">36sp</item>
+        <item name="android:background">@drawable/et_border</item>
+    </style>
+
+    <style name="profile_data_et.email">
+        <item name="android:digits">._-@0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ</item>
+        <item name="android:maxLength">100</item>
+        <item name="android:inputType">textEmailAddress</item>
+    </style>
+
+    <style name="profile_data_et.name">
+        <item name="android:maxLength">50</item>
+        <item name="android:inputType">text</item>
+    </style>
+
+    <style name="profile_data_et.passowrd">
+        <item name="android:digits">_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ</item>
+        <item name="android:maxLength">20</item>
+        <item name="android:inputType">text|textPassword</item>
+    </style>
+
+    <style name="profile_data_et.id_num">
+        <item name="android:digits">0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ</item>
+        <item name="android:maxLength">10</item>
+        <item name="android:inputType">text</item>
+    </style>
+
+    <style name="profile_data_et.phone">
+        <item name="android:digits">0123456789</item>
+        <item name="android:maxLength">10</item>
+        <item name="android:inputType">number</item>
+    </style>
+
+    <style name="profile_data_et.phone_code">
+        <item name="android:digits">0123456789</item>
+        <item name="android:maxLength">3</item>
+        <item name="android:inputType">number</item>
+    </style>
+
+    <style name="profile_data_et.cellphone">
+        <item name="android:digits">0123456789</item>
+        <item name="android:maxLength">10</item>
+        <item name="android:inputType">number</item>
+    </style>
+
+    <style name="profile_data_et.cellphone_code">
+        <item name="android:digits">0123456789</item>
+        <item name="android:maxLength">3</item>
+        <item name="android:inputType">number</item>
+    </style>
+
+    <style name="profile_data_et.address">
+        <item name="android:maxLength">100</item>
+        <item name="android:inputType">text</item>
+    </style>
+
+    <style name="profile_data_linearlayout">
+        <item name="android:layout_width">fill_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:layout_marginTop">2dip</item>
+        <item name="android:layout_marginBottom">2dip</item>
+        <item name="android:layout_marginLeft">5dip</item>
+        <item name="android:layout_marginRight">5dip</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="title_tv" parent="@android:style/TextAppearance.Small">
+        <item name="android:layout_width">fill_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:typeface">monospace</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="room_type_tv" parent="@android:style/TextAppearance.Small">
+        <item name="android:layout_width">fill_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/style_dark_gary</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="room_type_tv.xlarge">
+        <item name="android:textSize">42sp</item>
+    </style>
+
+    <style name="room_type_tv.large">
+        <item name="android:textSize">36sp</item>
+    </style>
+
+    <style name="room_type_tv.large.bold">
+        <item name="android:typeface">monospace</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="shadow_white">
+        <item name="android:shadowColor">@android:color/black</item>
+        <item name="android:shadowDx">2</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">1</item>
+        <item name="android:textColor">@android:color/white</item>
+    </style>
+
+    <style name="room_type_tv.middle">
+        <item name="android:textSize">28sp</item>
+    </style>
+
+    <style name="room_type_tv.small">
+        <item name="android:textSize">24sp</item>
+    </style>
+
+</resources>

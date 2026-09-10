@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/../AllpayMobileSDK" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../AndroidSONASProtocol" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../AndroidSerialportApi" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../AndroidTools" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../FaceLibrary" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../KR160LibraryV6812a" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../KR160LibraryV6812b" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../PortSIPLibrary" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../SONASGPIO" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../TemperatureLibrary" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../stripe" vcs="Git" />
+  </component>
+</project>

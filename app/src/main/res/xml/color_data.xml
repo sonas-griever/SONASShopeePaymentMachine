@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <TextShadowEnable value="false" />
+
+    <TextShadowColor color="0x80000000" />
+
+    <MenuBtnBGNormalColor color="0xFFFFFFFF" />
+
+    <MenuBtnBGPressedColor color="0xFFFFFFFF" />
+
+    <MenuBtnBGDisableColor color="0xFFFFFFFF" />
+
+    <MenuBtnBGSelectedColor color="0xFFFFFFFF" />
+
+    <MenuBtnBorderSize size="5" />
+
+    <MenuBtnBorderNormalColor color="0xFF000000" />
+
+    <MenuBtnBorderPressedColor color="0xFF7f7f7f" />
+
+    <MenuBtnBorderDisableColor color="0x607f7f7f" />
+
+    <MenuBtnBorderSelectedColor color="0xFF005050" />
+
+    <MenuBtnRadius size="15" />
+
+    <MenuBtnTextColor color="0xff000000" />
+
+    <DefBtnBGNormalColor color="0xFFFFFFFF" />
+
+    <DefBtnBGPressedColor color="0xFFFFFFFF" />
+
+    <DefBtnBGDisableColor color="0xFFFFFFFF" />
+
+    <DefBtnBorderNormalColor color="0xFF000000" />
+
+    <DefBtnBorderPressedColor color="0xFF7f7f7f" />
+
+    <DefBtnBorderDisableColor color="0x607f7f7f" />
+
+    <DefBtnRadius size="10" />
+
+    <DefBtnBorderSize size="5" />
+
+    <DefBtnTextColor color="0xff000000" />
+
+    <TimeColor color="0xff000000" />
+
+    <SubTitleTextColor color="0xff000000" />
+
+    <NormalTextColor color="0xff000000" />
+
+    <AlarmNoticeTextColor color="0xffbc3939" />
+
+    <BottomMaskColor color="0x4cffffff" />
+
+</resources>

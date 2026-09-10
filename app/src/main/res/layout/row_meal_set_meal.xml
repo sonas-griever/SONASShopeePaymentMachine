@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" >
+
+    <LinearLayout
+        android:id="@+id/Border_LL"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/pos_set_meal_border"
+        android:duplicateParentState="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="1dp" >
+
+        <TextView
+            android:id="@+id/SetMealName_TV"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/pos_set_meal_btn"
+            android:duplicateParentState="false"
+            android:gravity="center"
+            android:singleLine="false"
+            android:textColor="@drawable/text_color_black" />
+    </LinearLayout>
+
+</RelativeLayout>
