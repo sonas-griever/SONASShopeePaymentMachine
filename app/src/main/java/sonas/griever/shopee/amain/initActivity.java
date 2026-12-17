@@ -37,6 +37,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
+import com.innohi.YNHAPI;
+
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -112,6 +114,26 @@ public class initActivity extends Activity {
                 }
             }
         }
+
+        int board_brand = GPref.getPrefInt(this, R.string.pref_board_brand, -1);
+
+        if (board_brand < 0) {
+            try {
+                YNHAPI mAPI = YNHAPI.getInstance();
+                if (mAPI != null) {
+                    GPref.putInt(this, R.string.pref_board_brand, 2);
+                    System.out.println("YNHAPI SerialNo:" + mAPI.getSerialNo());
+                } else {
+                    System.out.println("YNHAPI null");
+                }
+            } catch (NoClassDefFoundError e) {
+                System.out.println("YNHAPI NoClassDefFoundError:" + e.toString());
+                GPref.putInt(this, R.string.pref_board_brand, 1);
+            }
+        }
+
+//        ICheckApplication.getMainDB().updateMachineCode("STORE00301");
+//        ICheckApplication.reloadMCode();
 
         String mcode = ICheckApplication.getMainDB().getSysParamMCode();
         int machine_type = GPref.getPrefInt(this, R.string.pref_machine_type, -1);
@@ -714,9 +736,25 @@ public class initActivity extends Activity {
     }
 
     public static void HideStatusBar(Context ctxt) {
-        Intent intent = new Intent();
-        intent.setAction("android.intent.action.SYSTEM_BAR_HIDE");
-        ctxt.sendBroadcast(intent);
+        int board_brand = GPref.getPrefInt(ctxt, R.string.pref_board_brand, -1);
+        switch (board_brand) {
+            case 2:
+                try {
+                    YNHAPI mAPI = YNHAPI.getInstance();
+                    if (mAPI != null) {
+                        mAPI.setNavigationBarVisibility(YNHAPI.NavigationBarVisibility.INVISIBLE);
+                        mAPI.setExtendStatusBarVisibility(YNHAPI.ExtendStatusBarVisibility.INVISIBLE);
+                    } else {
+                    }
+                } catch (NoClassDefFoundError e) {
+                }
+                break;
+            default:
+                Intent intent = new Intent();
+                intent.setAction("android.intent.action.SYSTEM_BAR_HIDE");
+                ctxt.sendBroadcast(intent);
+                break;
+        }
 //        GView.HideStatusBarA9();
         // runCmd("pm disable com.android.systemui && service call activity 42 s16 com.android.systemui");
         switch (ICheckApplication.Param_KioskType) {
@@ -730,9 +768,26 @@ public class initActivity extends Activity {
 
 
     public static void ShowStatusBar(Context ctxt) {
-        Intent intent = new Intent();
-        intent.setAction("android.intent.action.SYSTEM_BAR_SHOW");
-        ctxt.sendBroadcast(intent);
+        int board_brand = GPref.getPrefInt(ctxt, R.string.pref_board_brand, -1);
+        switch (board_brand) {
+            case 2:
+                try {
+                    YNHAPI mAPI = YNHAPI.getInstance();
+                    if (mAPI != null) {
+                        mAPI.setNavigationBarVisibility(YNHAPI.NavigationBarVisibility.VISIBLE_FOREVER);
+                        mAPI.setExtendStatusBarVisibility(YNHAPI.ExtendStatusBarVisibility.VISABLE_EXPAND_FOREVER);
+                    } else {
+                    }
+                } catch (NoClassDefFoundError e) {
+                }
+                break;
+            default:
+                Intent intent = new Intent();
+                intent.setAction("android.intent.action.SYSTEM_BAR_SHOW");
+                ctxt.sendBroadcast(intent);
+                break;
+        }
+
         switch (ICheckApplication.Param_KioskType) {
             case KioskSys.KIOSK_POSIFLEX_ZEN:
                 SerialPort.runCmd("settings put global policy_control null" +

@@ -41,6 +41,9 @@ import sonas.griever.shopee.dialog.DefaultDialog01;
 import sonas.griever.shopee.fm.BaseFragment;
 import sonas.griever.shopee.fm.DefFragment;
 import sonas.griever.shopee.listener.OnMoneyListener;
+import sonas.griever.shopee.listener.OnStatusChangeListener;
+import sonas.griever.shopee.obj.param.KioskDeviceStatus;
+import sonas.griever.shopee.protocol.HilleverMachineIo;
 import sonas.griever.shopee.obj.SettleAccountingPack;
 import sonas.griever.shopee.obj.param.ShopeeDailyReport;
 import sonas.griever.shopee.obj.param.ShopeeSettleReport;
@@ -68,6 +71,12 @@ public class GuardSettleAccountingFragment extends DefFragment {
     private TextView StartBTN;
     private TextView NextBTN;
     private TextView BackBTN;
+    private TextView MerchantChuteHintTV;
+    private TextView ChangeChuteHintTV;
+    /** 清帳流程已結束，回首頁要等兩條流道都到位 */
+    private boolean ClearingFinished;
+    /** 上一筆已寫入的流道判斷，相同內容不重複記 */
+    private String lastChuteGateLog;
 
     private TextView Coin1TV;
     private TextView Coin5TV;
@@ -254,6 +263,17 @@ public class GuardSettleAccountingFragment extends DefFragment {
         title_layout.addView(StartTV);
         StartBTN = StartTV;
 
+        TextView merchantHint = new TextView(getActivity());
+        lparams = GView.getLLParam();
+        lparams.topMargin = GSet.Margin10;
+        merchantHint.setLayoutParams(lparams);
+        merchantHint.setGravity(Gravity.CENTER);
+        merchantHint.setTextColor(Color.RED);
+        merchantHint.setTextSize(GSet.getScaleFloat(36));
+        merchantHint.setText("請確保商流流道已對齊日常流道");
+        title_layout.addView(merchantHint);
+        MerchantChuteHintTV = merchantHint;
+
         // 確認
         LinearLayout bottom_layout = new LinearLayout(getActivity());
         rparams = GView.getRLParam();
@@ -290,6 +310,18 @@ public class GuardSettleAccountingFragment extends DefFragment {
         bottom_layout.setPadding(GSet.Margin50, 0, GSet.Margin10, GSet.Margin30);
         MainLayout.addView(bottom_layout);
 
+        TextView changeHint = new TextView(getActivity());
+        lparams = GView.getLLParam();
+        lparams.rightMargin = GSet.Margin20;
+        changeHint.setLayoutParams(lparams);
+        changeHint.setGravity(Gravity.CENTER);
+        changeHint.setTextColor(Color.RED);
+        changeHint.setTextSize(GSet.getScaleFloat(36));
+        changeHint.setText("請確保找零流道已對齊日常流道");
+        changeHint.setVisibility(View.GONE);
+        bottom_layout.addView(changeHint);
+        ChangeChuteHintTV = changeHint;
+
         TextView BackTV = new TextView(getActivity());
         lparams = GView.getLLParam();
         BackTV.setLayoutParams(lparams);
@@ -305,7 +337,63 @@ public class GuardSettleAccountingFragment extends DefFragment {
 //        BackTV.setVisibility(View.GONE);
 
         BackBTN = BackTV;
+        refreshChuteGate();
+    }
 
+    private final OnStatusChangeListener chuteStatusListener = new OnStatusChangeListener() {
+        @Override
+        public void onStatusChange(int device, KioskDeviceStatus obj) {
+            if (device != KioskDevice.DeviceLockCtrl || mHandler == null) {
+                return;
+            }
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    refreshChuteGate();
+                }
+            });
+        }
+    };
+
+    private void refreshChuteGate() {
+        if (StartBTN == null) {
+            return;
+        }
+        HilleverMachineIo.SensorInputs inputs = null;
+        if (SerialCoreManager.instance() != null && SerialCoreManager.instance().DeviceLockCtrlStatus != null) {
+            inputs = HilleverMachineIo.fromStatusJson(SerialCoreManager.instance().DeviceLockCtrlStatus.OtherStatus1);
+        }
+        boolean startOk = HilleverMachineIo.canStartClearing(inputs);
+        StartBTN.setEnabled(startOk);
+        StartBTN.setAlpha(startOk ? 1f : 0.4f);
+        if (MerchantChuteHintTV != null) {
+            MerchantChuteHintTV.setVisibility(StartBTN.getVisibility());
+        }
+        if (!ClearingFinished || BackBTN == null) {
+            logChuteGate(inputs, startOk ? "開始可按" : "開始不可按");
+            return;
+        }
+        boolean homeOk = HilleverMachineIo.canFinishClearing(inputs);
+        BackBTN.setEnabled(homeOk);
+        BackBTN.setAlpha(homeOk ? 1f : 0.4f);
+        if (ChangeChuteHintTV != null) {
+            ChangeChuteHintTV.setVisibility(View.VISIBLE);
+        }
+        logChuteGate(inputs, homeOk ? "回首頁可按" : "回首頁不可按");
+    }
+
+    private void logChuteGate(HilleverMachineIo.SensorInputs inputs, String action) {
+        String line = "清帳流道判斷 " + HilleverMachineIo.describeChuteSwitches(inputs) + " " + action;
+        if (line.equals(lastChuteGateLog)) {
+            return;
+        }
+        lastChuteGateLog = line;
+        saveICheckLog(line);
+    }
+
+    private void markClearingFinished() {
+        ClearingFinished = true;
+        refreshChuteGate();
     }
 
     private OnClickListener onClickListener = new OnClickListener() {
@@ -314,11 +402,20 @@ public class GuardSettleAccountingFragment extends DefFragment {
             refreshNewIdleTime();
             switch (view.getId()) {
                 case CancelID:
+                    if (ClearingFinished && !HilleverMachineIo.canFinishClearing(currentChuteInputs())) {
+                        return;
+                    }
                     MainActivity.popBack();
                     break;
                 case StartID:
+                    if (!HilleverMachineIo.canStartClearing(currentChuteInputs())) {
+                        return;
+                    }
                     BackBTN.setVisibility(View.GONE);
                     StartBTN.setVisibility(View.GONE);
+                    if (MerchantChuteHintTV != null) {
+                        MerchantChuteHintTV.setVisibility(View.GONE);
+                    }
                     startSettle();
                     break;
                 case NextID:
@@ -1550,6 +1647,9 @@ public class GuardSettleAccountingFragment extends DefFragment {
 
     @Override
     public void onBack() {
+        if (ClearingFinished && !HilleverMachineIo.canFinishClearing(currentChuteInputs())) {
+            return;
+        }
         MainActivity.popBack();
     }
 
@@ -1557,7 +1657,23 @@ public class GuardSettleAccountingFragment extends DefFragment {
     @Override
     public void onResume() {
         super.onResume();
+        lastChuteGateLog = null;
+        SerialCoreManager.setOnStatusChangeListener(chuteStatusListener);
+        refreshChuteGate();
         startNewIdleProgress();
+    }
+
+    @Override
+    public void onPause() {
+        SerialCoreManager.removeOnStatusChangeListener(chuteStatusListener);
+        super.onPause();
+    }
+
+    private HilleverMachineIo.SensorInputs currentChuteInputs() {
+        if (SerialCoreManager.instance() == null || SerialCoreManager.instance().DeviceLockCtrlStatus == null) {
+            return null;
+        }
+        return HilleverMachineIo.fromStatusJson(SerialCoreManager.instance().DeviceLockCtrlStatus.OtherStatus1);
     }
 
     @Override
@@ -2388,6 +2504,7 @@ public class GuardSettleAccountingFragment extends DefFragment {
                         public void run() {
                             NextBTN.setVisibility(View.VISIBLE);
                             BackBTN.setVisibility(View.VISIBLE);
+                            markClearingFinished();
                         }
                     });
                 } else {
@@ -2402,6 +2519,7 @@ public class GuardSettleAccountingFragment extends DefFragment {
                     public void run() {
                         NextBTN.setVisibility(View.VISIBLE);
                         BackBTN.setVisibility(View.VISIBLE);
+                        markClearingFinished();
                     }
                 });
             } finally {

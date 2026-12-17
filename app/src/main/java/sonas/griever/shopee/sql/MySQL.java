@@ -68,7 +68,7 @@ public class MySQL {
     public static final boolean is21Pad = false;
 
     public static final boolean isTest = true;
-    public static final boolean isTestFinish = true;
+    public static final boolean isTestFinish = false;
     private static final boolean isDebug = true; /**/
     public static final boolean isTestCash = false;
     public static final boolean isLongTimeOut = true;

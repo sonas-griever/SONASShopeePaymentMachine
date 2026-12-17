@@ -73,9 +73,18 @@
     <string name="pref_ten_coin_count">pref_ten_coin_count</string>
     <string name="pref_fifty_coin_count">pref_fifty_coin_count</string>
     <string name="pref_print_paper_len">pref_print_paper_len</string>
-    <string name="pref_alarm_ten_coin_count">pref_alarm_ten_coin_count</string>
-    <string name="pref_alarm_fifty_coin_count">pref_alarm_fifty_coin_count</string>
     <string name="pref_alarm_print_paper_len">pref_alarm_print_paper_len</string>
+    <string name="pref_alarm_one_coin_full_notify_count">pref_alarm_one_coin_full_notify_count</string>
+    <string name="pref_one_coin_full_stop_count">pref_one_coin_full_stop_count</string>
+    <string name="pref_alarm_five_coin_full_notify_count">pref_alarm_five_coin_full_notify_count</string>
+    <string name="pref_five_coin_full_stop_count">pref_five_coin_full_stop_count</string>
+    <string name="pref_alarm_ten_coin_count">pref_alarm_ten_coin_count</string>
+    <string name="pref_alarm_ten_coin_full_notify_count">pref_alarm_ten_coin_full_notify_count</string>
+    <string name="pref_ten_coin_full_stop_count">pref_ten_coin_full_stop_count</string>
+    <string name="pref_alarm_fifty_coin_full_notify_count">pref_alarm_fifty_coin_full_notify_count</string>
+    <string name="pref_fifty_coin_full_stop_count">pref_fifty_coin_full_stop_count</string>
+    <string name="pref_alarm_fifty_coin_count">pref_alarm_fifty_coin_count</string>
+    <string name="pref_printer_door_qrcode">pref_printer_door_qrcode</string>
     <string name="pref_alarm_bill_count">pref_alarm_bill_count</string>
     <string name="pref_alarm_main_bill_count">pref_alarm_main_bill_count</string>
     <string name="pref_ten_coin_receive_count">pref_ten_coin_receive_count</string>
@@ -193,6 +202,7 @@
 
     <!-- 設備類型 -->
     <string name="pref_machine_type">pref_machine_type</string>
+    <string name="pref_board_brand">pref_board_brand</string>
     <string name="pref_card_out_device_clean_notify">pref_card_out_device_clean_notify</string>
     <string name="pref_card_out_count">pref_card_out_count</string>
     <string name="pref_card_out_stock_count">pref_card_out_stock_count</string>

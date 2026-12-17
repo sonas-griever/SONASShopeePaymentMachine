@@ -1001,7 +1001,7 @@ public class PaymentAndConfirmOrderFragmentC extends DefFragment {
                 StringBuilder sb = new StringBuilder();
                 sb.append("Receive MainBill:\n");
                 if (MainBillMoneyStatus.Bill_100_Count > 0) {
-                    PatchManager.addBoth(mContext, PatchManager.DEVICE_BILL_100, MainBillMoneyStatus.Bill_100_Count);
+                    PatchManager.addBoth(mContext, PatchManager.DEVICE_MAIN_BILL_100, MainBillMoneyStatus.Bill_100_Count);
                     sb.append("Bill 100:");
                     sb.append(MainBillMoneyStatus.Bill_100_Count);
                     sb.append("\n");
@@ -1016,7 +1016,7 @@ public class PaymentAndConfirmOrderFragmentC extends DefFragment {
 //                    cash_account_obj.Bill_200 += BillMoneyStatus.Bill_200_Count;
                 }
                 if (MainBillMoneyStatus.Bill_500_Count > 0) {
-                    PatchManager.addBoth(mContext, PatchManager.DEVICE_BILL_500, MainBillMoneyStatus.Bill_500_Count);
+                    PatchManager.addBoth(mContext, PatchManager.DEVICE_MAIN_BILL_500, MainBillMoneyStatus.Bill_500_Count);
                     sb.append("Bill 500:");
                     sb.append(MainBillMoneyStatus.Bill_500_Count);
                     sb.append("\n");
@@ -1024,7 +1024,7 @@ public class PaymentAndConfirmOrderFragmentC extends DefFragment {
                     mShopeeTransData.ReceiveBill500 += MainBillMoneyStatus.Bill_500_Count;
                 }
                 if (MainBillMoneyStatus.Bill_1000_Count > 0) {
-                    PatchManager.addBoth(mContext, PatchManager.DEVICE_BILL_1000, MainBillMoneyStatus.Bill_1000_Count);
+                    PatchManager.addBoth(mContext, PatchManager.DEVICE_MAIN_BILL_1000, MainBillMoneyStatus.Bill_1000_Count);
                     sb.append("Bill 1000:");
                     sb.append(MainBillMoneyStatus.Bill_1000_Count);
                     sb.append("\n");

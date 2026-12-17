@@ -21,6 +21,7 @@ public class KioskErrorRecord {
     public static final String ERROR_CODE_SPX_API_4_ERROR = "008";// SPX API [4]串接異常
     public static final String ERROR_CODE_SPX_API_5_ERROR = "009";// SPX API [5]串接異常
     public static final String ERROR_CODE_SPX_API_6_ERROR = "010";// SPX API [6]串接異常
+    public static final String ERROR_CODE_OTHER_ERROR = "011";// 狀態異常
 
     public static String getErrorCodeStr(String e_code) {
         switch (e_code) {
@@ -44,6 +45,8 @@ public class KioskErrorRecord {
                 return "SPX API [5]串接異常";
             case ERROR_CODE_SPX_API_6_ERROR:
                 return "SPX API [6]串接異常";
+            case ERROR_CODE_OTHER_ERROR:
+                return "狀態異常";
         }
         return "";
     }

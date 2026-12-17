@@ -33,6 +33,7 @@ import sonas.griever.shopee.listener.MqttOperateListener;
 import sonas.griever.shopee.obj.AWSIotPublishLog;
 import sonas.griever.shopee.obj.param.AWSIotNotifyLog;
 import sonas.griever.shopee.obj.param.ICheckLog;
+import sonas.griever.shopee.protocol.HilleverMachineIo;
 import sonas.griever.shopee.sql.MySQL;
 import sonas.griever.shopee.sys.MyPath;
 import sonas.griever.soyal.standard.obj.DeviceStatus;
@@ -517,7 +518,14 @@ public class AwsIotMqttService {
 
                                 @Override
                                 public void onConnectionResumed(boolean sessionPresent) {
-                                    System.out.println("MQTT 连接恢复");
+                                    System.out.println("MQTT 连接恢复，sessionPresent: " + sessionPresent);
+                                    if (sessionPresent) {
+                                        BaseFragment.saveICheckLog("MQTT 連線恢復，訂閱仍在");
+                                        return;
+                                    }
+                                    BaseFragment.saveICheckLog("MQTT 連線恢復，重新訂閱");
+                                    subscribeCmd();
+                                    subscribeRecvCmd();
                                 }
                             })
                             .build();
@@ -544,6 +552,7 @@ public class AwsIotMqttService {
                             disconnectMQTT();
                         } else {
                             System.out.println("MQTT whenComplete 连接成功，sessionPresent: " + connAck);
+                            BaseFragment.saveICheckLog("MQTT AWS IOT 已連線成功");
                             // **連線成功後，直接訂閱主題**
                             setNowStatus(CONNECT_STATUS_CONNECTED);
                             subscribeCmd();
@@ -798,6 +807,30 @@ public class AwsIotMqttService {
                         }
                     } catch (NoClassDefFoundError e) {
                     }
+                    break;
+                }
+                case SCMParam.KioskLogChuteStatus: {
+                    // ICheckLog.insertICheckLog("接收指令:紀錄流道狀態", ICheckLog.TYPE_NORMAL);
+                    HilleverMachineIo.SensorInputs inputs = null;
+                    if (SerialCoreManager.isReady() && SerialCoreManager.instance().lockCtrlThread != null) {
+                        inputs = SerialCoreManager.instance().lockCtrlThread.queryCurrentChuteInputs();
+                    }
+                    if (inputs == null && SerialCoreManager.isReady()
+                            && SerialCoreManager.instance().DeviceLockCtrlStatus != null) {
+                        inputs = HilleverMachineIo.fromStatusJson(
+                                SerialCoreManager.instance().DeviceLockCtrlStatus.OtherStatus1);
+                    }
+                    ICheckLog.insertICheckLog("當下流道狀態 " + HilleverMachineIo.describeChuteSwitches(inputs),
+                            ICheckLog.TYPE_NORMAL);
+                    break;
+                }
+                case SCMParam.KioskCtrlPowerOff: {
+                    ICheckLog.insertICheckLog("接收指令:斷電", ICheckLog.TYPE_NORMAL);
+                    boolean cutOk = false;
+                    if (SerialCoreManager.isReady() && SerialCoreManager.instance().lockCtrlThread != null) {
+                        cutOk = SerialCoreManager.instance().lockCtrlThread.remotePowerCut();
+                    }
+                    ICheckLog.insertICheckLog(cutOk ? "斷電指令已送出" : "斷電指令失敗", ICheckLog.TYPE_NORMAL);
                     break;
                 }
                 case SCMParam.iHotelHubUploadParams: {

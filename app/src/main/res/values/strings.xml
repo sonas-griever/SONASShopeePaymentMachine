@@ -202,9 +202,17 @@
     <string name="alarm_bill_dispense_cassette_count">錢箱缺鈔通知數量</string>
     <string name="alarm_one_coin_count">1元缺幣通知數量</string>
     <string name="alarm_five_coin_count">5元缺幣通知數量</string>
+    <string name="alarm_one_coin_full_notify_count">1元滿幣通知數量</string>
+    <string name="one_coin_full_stop_count">1元滿幣停止收取數量</string>
+    <string name="alarm_five_coin_full_notify_count">5元滿幣通知數量</string>
+    <string name="five_coin_full_stop_count">5元滿幣停止收取數量</string>
     <string name="alarm_ten_coin_count">10元缺幣通知數量</string>
+    <string name="alarm_ten_coin_full_notify_count">10元滿幣通知數量</string>
+    <string name="ten_coin_full_stop_count">10元滿幣停止收取數量</string>
+    <string name="alarm_fifty_coin_full_notify_count">50元滿幣通知數量</string>
+    <string name="fifty_coin_full_stop_count">50元滿幣停止收取數量</string>
     <string name="alarm_fifty_coin_count">50元缺幣通知數量</string>
-    <string name="alarm_print_paper_len">無紙通知長度</string>
+    <string name="printer_door_qrcode">開啟熱感機門固定QRCode</string>
     <string name="alarm_bill_count">滿鈔通知數量</string>
     <string name="alarm_main_bill_count">主滿鈔通知數量</string>
     <string name="ten_coin_receive_count">10元收取數量</string>
@@ -848,5 +856,5 @@
     <string name="main_bill_dispense_cassette_4_count">主 4th Cst Amount</string>
     <string name="shopee_point_id">蝦皮PointID</string>
     <string name="screen_orientation">螢幕翻轉</string>
-    <string name="tty_lock_ctrl_rs485_name">螢幕翻轉</string>
+    <string name="tty_lock_ctrl_rs485_name">鎖控制板RS485</string>
 </resources>

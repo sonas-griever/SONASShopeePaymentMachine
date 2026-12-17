@@ -9,6 +9,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import griever.app.tools.GPref;
+import sonas.griever.fengchen.device.FCKC01Tools;
 import sonas.griever.shopee.amain.ICheckApplication;
 import sonas.griever.shopee.amain.R;
 import sonas.griever.shopee.obj.AWSIotPublishLog;
@@ -18,6 +19,71 @@ import sonas.griever.soyal.standard.obj.KioskPatch;
 public class PatchManager extends KioskPatch {
 
     private static final Lock lock = new ReentrantLock();
+
+    /** 滿幣通知，與缺幣通知分開 */
+    public static final int DEVICE_BACK_ONE_COIN_FULL_NOTIFY = 802;
+    public static final int DEVICE_BACK_FIVE_COIN_FULL_NOTIFY = 803;
+    public static final int DEVICE_BACK_TEN_COIN_FULL_NOTIFY = 801;
+    public static final int DEVICE_BACK_FIFTY_COIN_FULL_NOTIFY = 804;
+    public static final int DEFAULT_TEN_COIN_FULL_NOTIFY = 1100;
+    public static final int DEFAULT_TEN_COIN_FULL_STOP = 1400;
+    /** 依硬幣體積從 10 元回推：1 元較小，約 2 倍顆數 */
+    public static final int DEFAULT_ONE_COIN_FULL_NOTIFY = 2200;
+    public static final int DEFAULT_ONE_COIN_FULL_STOP = 2800;
+    /** 5 元體積約為 10 元的 0.57 倍 */
+    public static final int DEFAULT_FIVE_COIN_FULL_NOTIFY = 1950;
+    public static final int DEFAULT_FIVE_COIN_FULL_STOP = 2500;
+    /** 50 元較大較厚，顆數約為 10 元的 0.68 倍 */
+    public static final int DEFAULT_FIFTY_COIN_FULL_NOTIFY = 750;
+    public static final int DEFAULT_FIFTY_COIN_FULL_STOP = 950;
+    /** 主收鈔現金箱、備用收鈔現金箱未設定滿鈔張數時的預設值 */
+    public static final int DEFAULT_MAIN_BILL_FULL_COUNT = 1000;
+    public static final int DEFAULT_BILL_FULL_COUNT = 1000;
+
+    /** 數量達到停止收取參數。參數為 0 時不限制。 */
+    public static boolean isCoinFull(Context ctxt, int countPref, int stopPref, String stopDefault) {
+        int stop = parseCount(GPref.getPrefString(ctxt, stopPref, stopDefault));
+        int count = parseCount(GPref.getPrefString(ctxt, countPref, "0"));
+        return stop > 0 && count >= stop;
+    }
+
+    /**
+     * 目前可收幣別遮罩。已滿的幣別會從遮罩拿掉。
+     */
+    public static int coinAcceptMask(Context ctxt) {
+        int mask = FCKC01Tools.INHIBIT_ACCEPT_MASK;
+        if (isCoinFull(ctxt, R.string.pref_one_coin_count, R.string.pref_one_coin_full_stop_count,
+                String.valueOf(DEFAULT_ONE_COIN_FULL_STOP))) {
+            mask &= ~FCKC01Tools.INHIBIT_ONE_YUAN_BIT;
+        }
+        if (isCoinFull(ctxt, R.string.pref_five_coin_count, R.string.pref_five_coin_full_stop_count,
+                String.valueOf(DEFAULT_FIVE_COIN_FULL_STOP))) {
+            mask &= ~FCKC01Tools.INHIBIT_FIVE_YUAN_BIT;
+        }
+        if (isCoinFull(ctxt, R.string.pref_ten_coin_count, R.string.pref_ten_coin_full_stop_count,
+                String.valueOf(DEFAULT_TEN_COIN_FULL_STOP))) {
+            mask &= ~FCKC01Tools.INHIBIT_TEN_YUAN_BIT;
+        }
+        if (isCoinFull(ctxt, R.string.pref_fifty_coin_count, R.string.pref_fifty_coin_full_stop_count,
+                String.valueOf(DEFAULT_FIFTY_COIN_FULL_STOP))) {
+            mask &= ~FCKC01Tools.INHIBIT_FIFTY_YUAN_BIT;
+        }
+        return mask;
+    }
+
+    private static void checkCoinFullNotify(Context ctxt, int countPref, int notifyPref, String notifyDefault, int notifyId) {
+        int count = parseCount(GPref.getPrefString(ctxt, countPref, "0"));
+        int notify = parseCount(GPref.getPrefString(ctxt, notifyPref, notifyDefault));
+        SerialCoreManager.instance().setDevicePatchNotice(notifyId, notify > 0 && count >= notify);
+    }
+
+    private static int parseCount(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
 
     public static boolean isMainBillFull(Context ctxt) {
         try {
@@ -29,7 +95,7 @@ public class PatchManager extends KioskPatch {
             total += Integer.parseInt(v);
             v = GPref.getPrefString(ctxt, R.string.pref_main_bill_1000_count, "0");
             total += Integer.parseInt(v);
-            String av = GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, "0");
+            String av = GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, String.valueOf(DEFAULT_MAIN_BILL_FULL_COUNT));
             System.out.println("isMainBillFull:" + (total + " > " + av));
             return total >= Integer.parseInt(av);
         } catch (Exception e) {
@@ -52,7 +118,7 @@ public class PatchManager extends KioskPatch {
             total += Integer.parseInt(v);
             v = GPref.getPrefString(ctxt, R.string.pref_bill_2000_count, "0");
             total += Integer.parseInt(v);
-            String av = GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, "0");
+            String av = GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, String.valueOf(DEFAULT_BILL_FULL_COUNT));
             return total >= Integer.parseInt(av);
         } catch (Exception e) {
             e.printStackTrace();
@@ -83,7 +149,7 @@ public class PatchManager extends KioskPatch {
                     total += Integer.parseInt(v);
                     v = GPref.getPrefString(ctxt, R.string.pref_main_bill_1000_count, "0");
                     total += Integer.parseInt(v);
-                    av = GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, "0");
+                    av = GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, String.valueOf(DEFAULT_MAIN_BILL_FULL_COUNT));
                     SerialCoreManager.instance().setDevicePatchNotice(id, total >= Integer.parseInt(av));
                     break;
                 }
@@ -129,7 +195,7 @@ public class PatchManager extends KioskPatch {
                     total += Integer.parseInt(v);
                     v = GPref.getPrefString(ctxt, R.string.pref_bill_10000_count, "0");
                     total += Integer.parseInt(v);
-                    av = GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, "0");
+                    av = GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, String.valueOf(DEFAULT_BILL_FULL_COUNT));
                     SerialCoreManager.instance().setDevicePatchNotice(id, total >= Integer.parseInt(av));
                     break;
                 }
@@ -210,22 +276,30 @@ public class PatchManager extends KioskPatch {
                     v = GPref.getPrefString(ctxt, R.string.pref_ten_coin_count, "0");
                     av = GPref.getPrefString(ctxt, R.string.pref_alarm_ten_coin_count, "0");
                     SerialCoreManager.instance().setDevicePatchNotice(id, Integer.parseInt(v) <= Integer.parseInt(av));
+                    checkCoinFullNotify(ctxt, R.string.pref_ten_coin_count, R.string.pref_alarm_ten_coin_full_notify_count,
+                            String.valueOf(DEFAULT_TEN_COIN_FULL_NOTIFY), DEVICE_BACK_TEN_COIN_FULL_NOTIFY);
                     break;
                 case DEVICE_BACK_FIFTY_COIN:
                     v = GPref.getPrefString(ctxt, R.string.pref_fifty_coin_count, "0");
                     av = GPref.getPrefString(ctxt, R.string.pref_alarm_fifty_coin_count, "0");
                     SerialCoreManager.instance().setDevicePatchNotice(id, Integer.parseInt(v) <= Integer.parseInt(av));
+                    checkCoinFullNotify(ctxt, R.string.pref_fifty_coin_count, R.string.pref_alarm_fifty_coin_full_notify_count,
+                            String.valueOf(DEFAULT_FIFTY_COIN_FULL_NOTIFY), DEVICE_BACK_FIFTY_COIN_FULL_NOTIFY);
                     break;
 
                 case DEVICE_BACK_ONE_COIN:
                     v = GPref.getPrefString(ctxt, KioskPatch.PREF_ONE_COIN_COUNT, "0");
                     av = GPref.getPrefString(ctxt, KioskPatch.PREF_ALARM_ONE_COIN_COUNT, "0");
                     SerialCoreManager.instance().setDevicePatchNotice(id, Integer.parseInt(v) <= Integer.parseInt(av));
+                    checkCoinFullNotify(ctxt, R.string.pref_one_coin_count, R.string.pref_alarm_one_coin_full_notify_count,
+                            String.valueOf(DEFAULT_ONE_COIN_FULL_NOTIFY), DEVICE_BACK_ONE_COIN_FULL_NOTIFY);
                     break;
                 case DEVICE_BACK_FIVE_COIN:
                     v = GPref.getPrefString(ctxt, KioskPatch.PREF_FIVE_COIN_COUNT, "0");
                     av = GPref.getPrefString(ctxt, KioskPatch.PREF_ALARM_FIVE_COIN_COUNT, "0");
                     SerialCoreManager.instance().setDevicePatchNotice(id, Integer.parseInt(v) <= Integer.parseInt(av));
+                    checkCoinFullNotify(ctxt, R.string.pref_five_coin_count, R.string.pref_alarm_five_coin_full_notify_count,
+                            String.valueOf(DEFAULT_FIVE_COIN_FULL_NOTIFY), DEVICE_BACK_FIVE_COIN_FULL_NOTIFY);
                     break;
             }
         } catch (Exception e) {

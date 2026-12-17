@@ -15,16 +15,22 @@ import android.widget.ImageView.ScaleType;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
+import android.text.InputType;
+import android.widget.EditText;
+
 import java.util.Timer;
 import java.util.TimerTask;
 
+import griever.app.tools.GPref;
 import griever.app.tools.GView;
 import sonas.griever.shopee.amain.ICheckApplication;
 import sonas.griever.shopee.amain.MainActivity;
 import sonas.griever.shopee.amain.R;
 import sonas.griever.shopee.core.GPIOManager;
 import sonas.griever.shopee.core.SerialCoreManager;
+import sonas.griever.shopee.custom.ShowDialog;
 import sonas.griever.shopee.listener.OnQRCodeScanListener;
+import sonas.griever.shopee.protocol.HilleverTools;
 import sonas.griever.shopee.sys.GSet;
 import sonas.griever.shopee.sys.RecoveryCore;
 import sonas.griever.soyal.standard.obj.KioskSys;
@@ -122,6 +128,10 @@ public class StandbyWelcomeFragment extends DefFragment {
         filter_view.setLayoutParams(rparams);
         filter_view.setOnTouchListener(mOnTouchListener);
         MainLayout.addView(filter_view);
+
+        printerDoorQrET = getQRCodeET(mOnQRCodeListener);
+        printerDoorQrET.setInputType(InputType.TYPE_CLASS_TEXT);
+        MainLayout.addView(printerDoorQrET);
     }
 
 
@@ -159,6 +169,7 @@ public class StandbyWelcomeFragment extends DefFragment {
                         ICheckApplication.changeLanguage(ICheckApplication.Param_HomePageDefLanguage);
                 } catch (Exception e) {
                 }
+                focusPrinterDoorQr();
                 MainActivity.clearBackStack();
             }
             return true;
@@ -223,6 +234,8 @@ public class StandbyWelcomeFragment extends DefFragment {
             filter.addAction(ViewAction.ACTION_KIOSK_ICON_UPDATE);
             getActivity().registerReceiver(mKioskUIChangeReceiver, filter);
             initProcessTimer();
+            SerialCoreManager.setOnQRCodeScanListener(mQRCodeListener);
+            focusPrinterDoorQr();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -236,10 +249,14 @@ public class StandbyWelcomeFragment extends DefFragment {
             MainActivity.instance.setLanguageIcon(true);
             releaseProcessTimer();
             cancelProcess();
+            SerialCoreManager.removeOnQRCodeScanListener();
         } catch (Exception e) {
         }
     }
 
+
+    private EditText printerDoorQrET;
+    private long lastPrinterDoorQrAt;
 
     private OnQRCodeScanListener mQRCodeListener = new OnQRCodeScanListener() {
 
@@ -248,11 +265,77 @@ public class StandbyWelcomeFragment extends DefFragment {
             mHandler.post(new Runnable() {
                 @Override
                 public void run() {
+                    openPrinterDoorIfMatch(data);
                 }
             });
-            return false;
+            return true;
         }
     };
+
+    @Override
+    protected void onQRCodeDetect() {
+        if (printerDoorQrET == null) {
+            return;
+        }
+        String data = printerDoorQrET.getText().toString();
+        printerDoorQrET.setText("");
+        openPrinterDoorIfMatch(data);
+        releaseQRCodeKey();
+    }
+
+    private void focusPrinterDoorQr() {
+        if (printerDoorQrET == null) {
+            return;
+        }
+        printerDoorQrET.requestFocus();
+    }
+
+    private void openPrinterDoorIfMatch(String data) {
+        if (data == null) {
+            return;
+        }
+        String scanned = data.replace("\r", "").replace("\n", "").trim();
+        String configured = GPref.getPrefString(getActivity(), R.string.pref_printer_door_qrcode, "");
+        if (configured == null) {
+            return;
+        }
+        configured = configured.trim();
+        if (configured.length() == 0 || !configured.equals(scanned)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastPrinterDoorQrAt < 2000) {
+            return;
+        }
+        lastPrinterDoorQrAt = now;
+        new Thread() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                try {
+                    if (SerialCoreManager.isReady() && SerialCoreManager.instance().lockCtrlThread != null) {
+                        HilleverTools.HilleverPack res = SerialCoreManager.instance().lockCtrlThread.ctrlPrinterLock();
+                        ok = res != null && HilleverTools.isOperationSuccess(res);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                final boolean opened = ok;
+                mHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (opened) {
+                            saveICheckLog("固定QRCode開啟熱感機門");
+                            ShowDialog.showToastView("熱感機門已開啟", true);
+                        } else {
+                            saveICheckLog("固定QRCode開啟熱感機門失敗");
+                            ShowDialog.showToastView("熱感機門開啟失敗");
+                        }
+                    }
+                });
+            }
+        }.start();
+    }
 
     private boolean isGoNext = false;
 

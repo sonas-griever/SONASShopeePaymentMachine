@@ -1667,6 +1667,156 @@ public class LangPack {
         }
     }
 
+    public static String getPatchLockCtrl() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "換補門鎖控制";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getPrinterLockOpen() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "熱感機門鎖開";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getUpperElectricLockOpen() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "上門電插鎖開";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getUpperElectricLockClose() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "上門電插鎖關";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getLowerElectricLockOpen() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "下門電插鎖開";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getLowerElectricLockClose() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "下門電插鎖關";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getUpperMagneticLockOpen() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "上門磁吸鎖開";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getUpperMagneticLockClose() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "上門磁吸鎖關";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getPatchLockOpen() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "補換開啟";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
+    public static String getPatchLockClose() {
+        switch (ICheckApplication.NowLanguage) {
+            case ICheckApplication.LANGUAGE_CN:
+                return "";
+            case ICheckApplication.LANGUAGE_ZH:
+                return "補換關閉";
+            case ICheckApplication.LANGUAGE_JP:
+                return "";
+            case ICheckApplication.LANGUAGE_KR:
+                return "";
+            default:
+                return "";
+        }
+    }
+
     public static String getPatchCash() {
         switch (ICheckApplication.NowLanguage) {
             case ICheckApplication.LANGUAGE_CN:

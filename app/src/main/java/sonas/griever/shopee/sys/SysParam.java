@@ -21,10 +21,13 @@ public class SysParam {
      * v1.0.4 V4
      * 新增鎖控制板、只退100枚問題修正
      *
+     * v1.0.4a V4
+     * 改為實際送出繳費
+     *
      */
 
     public static final int NOW_APP_VERSION = 4;
-    public static final String NOW_APP_VERSION_NAME = "v1.0.4";
+    public static final String NOW_APP_VERSION_NAME = "v1.0.4a";
 
     public static String getVerStr() {
         return NOW_APP_VERSION_NAME + "(" + NOW_APP_VERSION + ")";

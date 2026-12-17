@@ -2,6 +2,7 @@ package sonas.griever.shopee.fm.maintain;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -21,6 +22,10 @@ import sonas.griever.shopee.core.PatchManager;
 import sonas.griever.shopee.core.SerialCoreManager;
 import sonas.griever.shopee.custom.ShowDialog;
 import sonas.griever.shopee.fm.UIFragment;
+import sonas.griever.shopee.listener.OnStatusChangeListener;
+import sonas.griever.shopee.obj.param.KioskDeviceStatus;
+import sonas.griever.shopee.protocol.HilleverMachineIo;
+import sonas.griever.soyal.standard.obj.KioskDevice;
 import sonas.griever.shopee.sys.GSet;
 import sonas.griever.sonas.obj.account.SettleAccountData;
 import sonas.griever.soyal.tool.ReaderTools;
@@ -30,6 +35,11 @@ public class ConfirmPatchFinishFragment extends UIFragment {
     private static final int CancelID = 310;
     private static final int NextID = 311;
     private static final int CashModuleTestID = 312;
+
+    private TextView BackBTN;
+    private TextView ChangeChuteHintTV;
+    /** 上一筆已寫入的流道判斷，相同內容不重複記 */
+    private String lastChuteGateLog;
 
 
     public ConfirmPatchFinishFragment() {
@@ -138,6 +148,17 @@ public class ConfirmPatchFinishFragment extends UIFragment {
         bottom_layout.setPadding(GSet.Margin50, 0, GSet.Margin10, GSet.Margin30);
         MainLayout.addView(bottom_layout);
 
+        TextView changeHint = new TextView(getActivity());
+        lparams = GView.getLLParam();
+        lparams.rightMargin = GSet.Margin20;
+        changeHint.setLayoutParams(lparams);
+        changeHint.setGravity(Gravity.CENTER);
+        changeHint.setTextColor(Color.RED);
+        changeHint.setTextSize(GSet.getScaleFloat(36));
+        changeHint.setText("請確保找零流道已對齊日常流道");
+        bottom_layout.addView(changeHint);
+        ChangeChuteHintTV = changeHint;
+
         TextView BackTV = new TextView(getActivity());
         lparams = GView.getLLParam();
         BackTV.setLayoutParams(lparams);
@@ -150,7 +171,49 @@ public class ConfirmPatchFinishFragment extends UIFragment {
         BackTV.setId(CancelID);
         BackTV.setOnClickListener(onClickListener);
         bottom_layout.addView(BackTV);
+        BackBTN = BackTV;
+        refreshChuteGate();
+    }
 
+    private final OnStatusChangeListener chuteStatusListener = new OnStatusChangeListener() {
+        @Override
+        public void onStatusChange(int device, KioskDeviceStatus obj) {
+            if (device != KioskDevice.DeviceLockCtrl || mHandler == null) {
+                return;
+            }
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    refreshChuteGate();
+                }
+            });
+        }
+    };
+
+    private HilleverMachineIo.SensorInputs currentChuteInputs() {
+        if (SerialCoreManager.instance() == null || SerialCoreManager.instance().DeviceLockCtrlStatus == null) {
+            return null;
+        }
+        return HilleverMachineIo.fromStatusJson(SerialCoreManager.instance().DeviceLockCtrlStatus.OtherStatus1);
+    }
+
+    private void refreshChuteGate() {
+        if (BackBTN == null) {
+            return;
+        }
+        HilleverMachineIo.SensorInputs inputs = currentChuteInputs();
+        boolean homeOk = HilleverMachineIo.canFinishClearing(inputs);
+        BackBTN.setEnabled(homeOk);
+        BackBTN.setAlpha(homeOk ? 1f : 0.4f);
+        if (ChangeChuteHintTV != null) {
+            ChangeChuteHintTV.setVisibility(View.VISIBLE);
+        }
+        String line = "換補完成流道判斷 " + HilleverMachineIo.describeChuteSwitches(inputs)
+                + (homeOk ? " 回首頁可按" : " 回首頁不可按");
+        if (!line.equals(lastChuteGateLog)) {
+            lastChuteGateLog = line;
+            saveICheckLog(line);
+        }
     }
 
     private View.OnClickListener onClickListener = new View.OnClickListener() {
@@ -159,6 +222,9 @@ public class ConfirmPatchFinishFragment extends UIFragment {
             refreshNewIdleTime();
             switch (view.getId()) {
                 case CancelID:
+                    if (!HilleverMachineIo.canFinishClearing(currentChuteInputs())) {
+                        return;
+                    }
                     MainActivity.popBack();
                     break;
                 case NextID:
@@ -245,11 +311,15 @@ public class ConfirmPatchFinishFragment extends UIFragment {
     @Override
     public void onResume() {
         super.onResume();
+        lastChuteGateLog = null;
+        SerialCoreManager.setOnStatusChangeListener(chuteStatusListener);
+        refreshChuteGate();
         startNewIdleProgress();
     }
 
     @Override
     public void onPause() {
+        SerialCoreManager.removeOnStatusChangeListener(chuteStatusListener);
         super.onPause();
     }
 

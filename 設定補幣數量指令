@@ -1,0 +1,11 @@
+要讀回目前數值，同樣主題改送 {"Action": 10004}。機台會把參數發到 sonas/shopee/kiosk/{機台代碼}/param/dev（正式環境是 /param/prd）。
+
+{
+  "Action": 10003,
+  "BACK_ONE_COIN_NEW_AMOUNT": 300,
+  "BACK_FIVE_COIN_NEW_AMOUNT": 100,
+  "BACK_TEN_COIN_NEW_AMOUNT": 300,
+  "BACK_FIFTY_COIN_NEW_AMOUNT": 100,
+  "BILL_DISPENSE_CST1": 300,
+  "BILL_DISPENSE_CST2": 150
+}

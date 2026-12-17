@@ -21,6 +21,7 @@ public class ChooseMaintainActionFragment extends UIFragment {
     private static final int MaintainID = 312;
     private static final int PatchCashID = 313;
     private static final int LockCtrlID = 314;
+    private static final int PatchLockCtrlID = 315;
 
 
     public ChooseMaintainActionFragment() {
@@ -93,6 +94,20 @@ public class ChooseMaintainActionFragment extends UIFragment {
         LockCtrlTV.setId(LockCtrlID);
         LockCtrlTV.setOnClickListener(onClickListener);
         menu_layout.addView(LockCtrlTV);
+
+        TextView PatchLockCtrlTV = new TextView(getActivity());
+        lparams = GView.getLLParam();
+        lparams.topMargin = GSet.Margin50;
+        PatchLockCtrlTV.setLayoutParams(lparams);
+        PatchLockCtrlTV.setGravity(Gravity.CENTER);
+        PatchLockCtrlTV.setTextColor(getDrawablePack().DefMenuBtnTextColor);
+        setBackground(PatchLockCtrlTV, getDefMenuBtnBGDrawable());
+        PatchLockCtrlTV.setTextSize(GSet.getScaleFloat(BigTitleSize));
+        PatchLockCtrlTV.setPadding(GSet.Margin20, GSet.Margin10, GSet.Margin20, GSet.Margin10);
+        PatchLockCtrlTV.setText(getLString("getPatchLockCtrl"));
+        PatchLockCtrlTV.setId(PatchLockCtrlID);
+        PatchLockCtrlTV.setOnClickListener(onClickListener);
+        menu_layout.addView(PatchLockCtrlTV);
 
         TextView MaintainTV = new TextView(getActivity());
         lparams = GView.getLLParam();
@@ -171,6 +186,9 @@ public class ChooseMaintainActionFragment extends UIFragment {
                 case LockCtrlID:
                     goChooseLockCtrl();
                     break;
+                case PatchLockCtrlID:
+                    goChoosePatchLockCtrl();
+                    break;
                  case MaintainID:
                     goCashModuleFlowDispenseTest();
                     break;
@@ -181,13 +199,18 @@ public class ChooseMaintainActionFragment extends UIFragment {
         }
     };
 
-
-
     public void goChooseLockCtrl() {
         MainActivity.popBack();
         ChooseLockCtrlFragment fm = new ChooseLockCtrlFragment(mContext);
         fm.putExParam(ExtraParamHM);
         MainActivity.changeFragment(fm, ChooseLockCtrlFragment.class);
+    }
+
+    public void goChoosePatchLockCtrl() {
+        MainActivity.popBack();
+        ChoosePatchLockCtrlFragment fm = new ChoosePatchLockCtrlFragment(mContext);
+        fm.putExParam(ExtraParamHM);
+        MainActivity.changeFragment(fm, ChoosePatchLockCtrlFragment.class);
     }
 
     public void goCashModuleFlowDispenseTest() {

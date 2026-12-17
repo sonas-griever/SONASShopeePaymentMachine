@@ -6,20 +6,31 @@ import sonas.griever.soyal.tool.ReaderTools;
 import sonas.griever.soyal.tool.ReaderTools.SerialException;
 
 /**
- * 皇丞 HillEver 取餐櫃控制板串接協議 Ver.3.0.0（RS485 / USB）
+ * 皇丞 HillEver 取餐櫃控制板串接（RS485 / USB）。
  * <p>
  * 通訊：115200 8N1，資料為十六進位位元組。
  * 與 {@link sonas.griever.jcm.device.JCMID003}、{@link sonas.griever.jcm.device.JCMSH410} 相同，
  * 透過 {@link SerialPort#writeCmd(byte[], long)} 下指令並讀回應。
  * </p>
  * <p>
- * 回應影格最小長度為 4：{@code 0xAA}、設備 ID、命令 ID、{@code 0xCC}（無額外資料欄時），
- * 例如「設備 ID 查詢」(0x09) 的回應即為 4 bytes。
+ * {@link #protocolVersion} 預設 {@link ProtocolVersion#V4}（Ver.4.0.2：請求加 2 bytes 累加 CRC、
+ * 心跳帶標誌碼、支援 UID）。設為 {@link ProtocolVersion#V3} 時維持 Ver.3.0.0 請求格式（無 CRC）。
+ * 下位機回應在兩版皆不加 CRC。設備 ID 查詢 (0x09) 兩版皆為 4 bytes，不加 CRC。
  * </p>
  */
 public final class HilleverTools {
 
     private HilleverTools() {
+    }
+
+    /** 請求組包版本。V4 為現場新板；舊板改為 {@link ProtocolVersion#V3}。 */
+    public static ProtocolVersion protocolVersion = ProtocolVersion.V4;
+
+    public enum ProtocolVersion {
+        /** Ver.3.0.0：請求無 CRC，心跳為 AA + ID + 00 + CC */
+        V3,
+        /** Ver.4.0.2：多數請求在尾碼前加 2 bytes 累加和 */
+        V4
     }
 
     /** 送收間隔（毫秒），與 JCM 類設備慣例相同，可依線路與下位機調整 */
@@ -66,6 +77,18 @@ public final class HilleverTools {
     public static final byte CMD_MANUAL_SENSOR_ALL = 0x0E;
     /** 命令：自動櫃門控制（步進馬達） */
     public static final byte CMD_AUTO_DOOR_STEPPER = 0x0F;
+    /** 命令：UID 讀取（V4.0.1 起） */
+    public static final byte CMD_UID = 0x10;
+
+    /** V4 心跳請求固定標誌碼 0x26 0x38 0x47 */
+    public static final byte HEARTBEAT_MARK_0 = 0x26;
+    public static final byte HEARTBEAT_MARK_1 = 0x38;
+    public static final byte HEARTBEAT_MARK_2 = 0x47;
+    /** V4 UID 請求固定標誌碼 0x22 0x66（此命令不加 CRC） */
+    public static final byte UID_MARK_0 = 0x22;
+    public static final byte UID_MARK_1 = 0x66;
+    /** UID 回應資料長度 */
+    public static final int UID_LENGTH = 13;
 
     /** 通道／格口索引下限（協議 0x00～0x03） */
     public static final byte CHANNEL_MIN = 0x00;
@@ -237,19 +260,53 @@ public final class HilleverTools {
     }
 
     /**
-     * 組裝下位機請求影格：頭 + 設備 ID + 命令 ID + payload（可為空）+ 尾。
+     * V4 請求是否要在協定尾前附加 CRC。設備 ID 查詢與 UID 讀取依協議不加 CRC。
+     */
+    private static boolean appendCrc(byte cmdId) {
+        if (protocolVersion != ProtocolVersion.V4) {
+            return false;
+        }
+        return cmdId != CMD_QUERY_DEVICE_ID && cmdId != CMD_UID;
+    }
+
+    /**
+     * 累加和，取低 16 bits，高位元組在前。例：AA+05+00+26+38+47 = 0x0154。
+     */
+    public static int checksum16(byte[] bytes, int length) {
+        int sum = 0;
+        for (int i = 0; i < length; i++) {
+            sum += bytes[i] & 0xFF;
+        }
+        return sum & 0xFFFF;
+    }
+
+    /**
+     * 組裝下位機請求影格。
+     * V3：頭 + 設備 ID + 命令 ID + payload + 尾。
+     * V4：同上，並在尾前加 2 bytes CRC；0x09、0x10 不加 CRC。
      *
      * @param deviceId 站號（廣播查 ID 時使用 {@link #DEVICE_ID_BROADCAST}）
      * @param cmdId    命令 ID
-     * @param payload  命令附帶的位元組（如通道、控制碼等），可為零長度
+     * @param payload  命令附帶的位元組（如通道、控制碼、標誌碼），可為零長度
      */
     private static byte[] buildFrame(byte deviceId, byte cmdId, byte... payload) {
-        byte[] frame = new byte[4 + payload.length];
+        int bodyLen = 3 + payload.length;
+        boolean crc = appendCrc(cmdId);
+        byte[] frame = new byte[bodyLen + (crc ? 2 : 0) + 1];
         frame[0] = FRAME_HEAD;
         frame[1] = deviceId;
         frame[2] = cmdId;
-        System.arraycopy(payload, 0, frame, 3, payload.length);
-        frame[frame.length - 1] = FRAME_TAIL;
+        if (payload.length > 0) {
+            System.arraycopy(payload, 0, frame, 3, payload.length);
+        }
+        int tailIndex = bodyLen;
+        if (crc) {
+            int sum = checksum16(frame, bodyLen);
+            frame[bodyLen] = (byte) ((sum >> 8) & 0xFF);
+            frame[bodyLen + 1] = (byte) (sum & 0xFF);
+            tailIndex = bodyLen + 2;
+        }
+        frame[tailIndex] = FRAME_TAIL;
         return frame;
     }
 
@@ -278,13 +335,21 @@ public final class HilleverTools {
 
     /**
      * 心跳（命令 0x00）：查詢控制板是否在線及目前設備狀態。
+     * V3 請求為 {@code AA ID 00 CC}；V4 請求為 {@code AA ID 00 26 38 47 CRC CC}。
+     * 回應兩版相同，為 5 bytes（含設備狀態）。
      *
      * @param sp       序列埠
      * @param deviceId 站號 0～255
      */
     public static HilleverPack heartbeat(SerialPort sp, int deviceId) throws SerialException {
-        byte[] res = transceive(sp, buildFrame(id(deviceId), CMD_HEARTBEAT));
-        return new HilleverPack(res);
+        byte[] frame;
+        if (protocolVersion == ProtocolVersion.V4) {
+            frame = buildFrame(id(deviceId), CMD_HEARTBEAT,
+                    HEARTBEAT_MARK_0, HEARTBEAT_MARK_1, HEARTBEAT_MARK_2);
+        } else {
+            frame = buildFrame(id(deviceId), CMD_HEARTBEAT);
+        }
+        return new HilleverPack(transceive(sp, frame));
     }
 
     /**
@@ -434,6 +499,27 @@ public final class HilleverTools {
     }
 
     /**
+     * UID 讀取（命令 0x10，V4）。請求固定 {@code AA ID 10 22 66 CC}，不加 CRC。
+     * 回應為 13 bytes UID，可用 {@link #parseUid(HilleverPack)}。
+     */
+    public static HilleverPack requestUid(SerialPort sp, int deviceId) throws SerialException {
+        return new HilleverPack(transceive(sp,
+                buildFrame(id(deviceId), CMD_UID, UID_MARK_0, UID_MARK_1)));
+    }
+
+    /**
+     * @return 13 bytes UID；格式不符時 null
+     */
+    public static byte[] parseUid(HilleverPack p) {
+        if (p == null || !p.isFormatOk() || p.getCmdId() != CMD_UID || p.Res.length < 4 + UID_LENGTH) {
+            return null;
+        }
+        byte[] uid = new byte[UID_LENGTH];
+        System.arraycopy(p.Res, 3, uid, 0, UID_LENGTH);
+        return uid;
+    }
+
+    /**
      * 自動櫃四格 Sensor 狀態一次查詢（命令 0x0A，通道欄固定 0xFF）。
      */
     public static HilleverPack queryAutoCabinetSensors(SerialPort sp, int deviceId) throws SerialException {
@@ -488,6 +574,14 @@ public final class HilleverTools {
             this.sensorStatus = sensorStatus;
             this.errorCode = errorCode;
         }
+
+        /**
+         * @param bit 位元編號，0 為最低位（開門 Sensor）
+         * @return 該位為 1
+         */
+        public boolean isBitOn(int bit) {
+            return (sensorStatus & (1 << bit)) != 0;
+        }
     }
 
     /**
@@ -506,6 +600,21 @@ public final class HilleverTools {
                     ReaderTools.ByteToInt(p.Res[o + 2]));
         }
         return slots;
+    }
+
+    /**
+     * 依格口編號取出 {@link #parseAutoCabinetSensors} 的某一格。
+     */
+    public static AutoCabinetSlot findAutoSlot(AutoCabinetSlot[] slots, int slotIndex) {
+        if (slots == null) {
+            return null;
+        }
+        for (AutoCabinetSlot slot : slots) {
+            if (slot != null && slot.slotIndex == slotIndex) {
+                return slot;
+            }
+        }
+        return null;
     }
 
     /**

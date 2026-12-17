@@ -237,13 +237,45 @@ public class SettingFragment extends DefFragment {
                 R.string.tty_printer_rs232, R.string.tty_printer_rs232,
                 ICheckApplication.Param_ttyPrinterRS232Name);
 
-        value_tv = setLayout(main_layout, R.string.alarm_main_bill_count, R.string.pref_alarm_main_bill_count, true);
-        value_tv = setLayout(main_layout, R.string.alarm_bill_count, R.string.pref_alarm_bill_count, true);
+        value_tv = setLayout(main_layout, getString(R.string.printer_door_qrcode),
+                R.string.pref_printer_door_qrcode,
+                GPref.getPrefString(getActivity(), R.string.pref_printer_door_qrcode, ""));
+
+        value_tv = setLayout(main_layout, getString(R.string.alarm_main_bill_count),
+                R.string.pref_alarm_main_bill_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_main_bill_count, String.valueOf(PatchManager.DEFAULT_MAIN_BILL_FULL_COUNT)));
+        value_tv = setLayout(main_layout, getString(R.string.alarm_bill_count),
+                R.string.pref_alarm_bill_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_bill_count, String.valueOf(PatchManager.DEFAULT_BILL_FULL_COUNT)));
         value_tv = setLayout(main_layout, R.string.alarm_bill_dispense_cassette_count, R.string.pref_alarm_bill_dispense_cassette_count, true);
         value_tv = setLayout(main_layout, R.string.alarm_one_coin_count, R.string.pref_alarm_one_coin_count, true);
+        value_tv = setLayout(main_layout, getString(R.string.alarm_one_coin_full_notify_count),
+                R.string.pref_alarm_one_coin_full_notify_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_one_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_ONE_COIN_FULL_NOTIFY)));
+        value_tv = setLayout(main_layout, getString(R.string.one_coin_full_stop_count),
+                R.string.pref_one_coin_full_stop_count,
+                GPref.getPrefString(getActivity(), R.string.pref_one_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_ONE_COIN_FULL_STOP)));
         value_tv = setLayout(main_layout, R.string.alarm_five_coin_count, R.string.pref_alarm_five_coin_count, true);
+        value_tv = setLayout(main_layout, getString(R.string.alarm_five_coin_full_notify_count),
+                R.string.pref_alarm_five_coin_full_notify_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_five_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_FIVE_COIN_FULL_NOTIFY)));
+        value_tv = setLayout(main_layout, getString(R.string.five_coin_full_stop_count),
+                R.string.pref_five_coin_full_stop_count,
+                GPref.getPrefString(getActivity(), R.string.pref_five_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_FIVE_COIN_FULL_STOP)));
         value_tv = setLayout(main_layout, R.string.alarm_ten_coin_count, R.string.pref_alarm_ten_coin_count, true);
+        value_tv = setLayout(main_layout, getString(R.string.alarm_ten_coin_full_notify_count),
+                R.string.pref_alarm_ten_coin_full_notify_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_ten_coin_full_notify_count, "1100"));
+        value_tv = setLayout(main_layout, getString(R.string.ten_coin_full_stop_count),
+                R.string.pref_ten_coin_full_stop_count,
+                GPref.getPrefString(getActivity(), R.string.pref_ten_coin_full_stop_count, "1400"));
         value_tv = setLayout(main_layout, R.string.alarm_fifty_coin_count, R.string.pref_alarm_fifty_coin_count, true);
+        value_tv = setLayout(main_layout, getString(R.string.alarm_fifty_coin_full_notify_count),
+                R.string.pref_alarm_fifty_coin_full_notify_count,
+                GPref.getPrefString(getActivity(), R.string.pref_alarm_fifty_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_FIFTY_COIN_FULL_NOTIFY)));
+        value_tv = setLayout(main_layout, getString(R.string.fifty_coin_full_stop_count),
+                R.string.pref_fifty_coin_full_stop_count,
+                GPref.getPrefString(getActivity(), R.string.pref_fifty_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_FIFTY_COIN_FULL_STOP)));
 
         value_tv = setLayout(main_layout, R.string.main_bill_100_count, R.string.pref_main_bill_100_count, true);
         value_tv = setLayout(main_layout, R.string.main_bill_500_count, R.string.pref_main_bill_500_count, true);
@@ -859,6 +891,9 @@ public class SettingFragment extends DefFragment {
             case R.string.pref_edit_password:
                 title = getString(R.string.edit_password);
                 break;
+            case R.string.pref_printer_door_qrcode:
+                title = getString(R.string.printer_door_qrcode);
+                break;
             case R.string.pref_middleware_ip:
                 title = getString(R.string.middleware_ip);
                 break;
@@ -874,14 +909,38 @@ public class SettingFragment extends DefFragment {
             case R.string.pref_alarm_one_coin_count:
                 title = getString(R.string.alarm_one_coin_count);
                 break;
+            case R.string.pref_alarm_one_coin_full_notify_count:
+                title = getString(R.string.alarm_one_coin_full_notify_count);
+                break;
+            case R.string.pref_one_coin_full_stop_count:
+                title = getString(R.string.one_coin_full_stop_count);
+                break;
             case R.string.pref_alarm_five_coin_count:
                 title = getString(R.string.alarm_five_coin_count);
+                break;
+            case R.string.pref_alarm_five_coin_full_notify_count:
+                title = getString(R.string.alarm_five_coin_full_notify_count);
+                break;
+            case R.string.pref_five_coin_full_stop_count:
+                title = getString(R.string.five_coin_full_stop_count);
                 break;
             case R.string.pref_alarm_ten_coin_count:
                 title = getString(R.string.alarm_ten_coin_count);
                 break;
+            case R.string.pref_alarm_ten_coin_full_notify_count:
+                title = getString(R.string.alarm_ten_coin_full_notify_count);
+                break;
+            case R.string.pref_ten_coin_full_stop_count:
+                title = getString(R.string.ten_coin_full_stop_count);
+                break;
             case R.string.pref_alarm_fifty_coin_count:
                 title = getString(R.string.alarm_fifty_coin_count);
+                break;
+            case R.string.pref_alarm_fifty_coin_full_notify_count:
+                title = getString(R.string.alarm_fifty_coin_full_notify_count);
+                break;
+            case R.string.pref_fifty_coin_full_stop_count:
+                title = getString(R.string.fifty_coin_full_stop_count);
                 break;
             case R.string.pref_bill_100_count:
                 title = getString(R.string.bill_100_count);
@@ -1049,13 +1108,23 @@ public class SettingFragment extends DefFragment {
                             case R.string.tty_back_coin_hopper_4_rs232:
                             case R.string.cloud_box_mcode:
                                 break;
+                            case R.string.pref_printer_door_qrcode:
+                                break;
                             case R.string.pref_alarm_bill_count:
                             case R.string.pref_alarm_main_bill_count:
                             case R.string.pref_alarm_bill_dispense_cassette_count:
                             case R.string.pref_alarm_one_coin_count:
+                            case R.string.pref_alarm_one_coin_full_notify_count:
+                            case R.string.pref_one_coin_full_stop_count:
                             case R.string.pref_alarm_five_coin_count:
+                            case R.string.pref_alarm_five_coin_full_notify_count:
+                            case R.string.pref_five_coin_full_stop_count:
                             case R.string.pref_alarm_ten_coin_count:
+                            case R.string.pref_alarm_ten_coin_full_notify_count:
+                            case R.string.pref_ten_coin_full_stop_count:
                             case R.string.pref_alarm_fifty_coin_count:
+                            case R.string.pref_alarm_fifty_coin_full_notify_count:
+                            case R.string.pref_fifty_coin_full_stop_count:
                             case R.string.pref_bill_100_count:
                             case R.string.pref_bill_500_count:
                             case R.string.pref_bill_1000_count:
@@ -1098,9 +1167,17 @@ public class SettingFragment extends DefFragment {
                             case R.string.pref_alarm_main_bill_count:
                             case R.string.pref_alarm_bill_dispense_cassette_count:
                             case R.string.pref_alarm_one_coin_count:
+                            case R.string.pref_alarm_one_coin_full_notify_count:
+                            case R.string.pref_one_coin_full_stop_count:
                             case R.string.pref_alarm_five_coin_count:
+                            case R.string.pref_alarm_five_coin_full_notify_count:
+                            case R.string.pref_five_coin_full_stop_count:
                             case R.string.pref_alarm_ten_coin_count:
+                            case R.string.pref_alarm_ten_coin_full_notify_count:
+                            case R.string.pref_ten_coin_full_stop_count:
                             case R.string.pref_alarm_fifty_coin_count:
+                            case R.string.pref_alarm_fifty_coin_full_notify_count:
+                            case R.string.pref_fifty_coin_full_stop_count:
                             case R.string.pref_bill_100_count:
                             case R.string.pref_bill_500_count:
                             case R.string.pref_bill_1000_count:
@@ -1207,32 +1284,52 @@ public class SettingFragment extends DefFragment {
                                         PatchManager.ACTION_SET);
                                 break;
                             }
+                            case R.string.pref_alarm_one_coin_full_notify_count:
+                            case R.string.pref_one_coin_full_stop_count:
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_ONE_COIN);
+                                break;
                             case R.string.pref_one_coin_count: {
                                 PatchManager.addDeviceReserve(getActivity(),
                                         PatchManager.DEVICE_BACK_ONE_COIN,
                                         Integer.parseInt(value),
                                         PatchManager.ACTION_SET);
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_ONE_COIN);
                                 break;
                             }
+                            case R.string.pref_alarm_five_coin_full_notify_count:
+                            case R.string.pref_five_coin_full_stop_count:
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_FIVE_COIN);
+                                break;
                             case R.string.pref_five_coin_count: {
                                 PatchManager.addDeviceReserve(getActivity(),
                                         PatchManager.DEVICE_BACK_FIVE_COIN,
                                         Integer.parseInt(value),
                                         PatchManager.ACTION_SET);
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_FIVE_COIN);
                                 break;
                             }
+                            case R.string.pref_alarm_ten_coin_full_notify_count:
+                            case R.string.pref_ten_coin_full_stop_count:
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_TEN_COIN);
+                                break;
                             case R.string.pref_ten_coin_count: {
                                 PatchManager.addDeviceReserve(getActivity(),
                                         PatchManager.DEVICE_BACK_TEN_COIN,
                                         Integer.parseInt(value),
                                         PatchManager.ACTION_SET);
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_TEN_COIN);
                                 break;
                             }
+                            case R.string.pref_alarm_fifty_coin_full_notify_count:
+                            case R.string.pref_fifty_coin_full_stop_count:
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_FIFTY_COIN);
+                                break;
                             case R.string.pref_fifty_coin_count: {
                                 PatchManager.addDeviceReserve(getActivity(),
                                         PatchManager.DEVICE_BACK_FIFTY_COIN,
                                         Integer.parseInt(value),
                                         PatchManager.ACTION_SET);
+                                PatchManager.checkStatus(getActivity(), PatchManager.DEVICE_BACK_FIFTY_COIN);
                                 break;
                             }
                             case R.string.cloud_box_mcode: {
@@ -1302,6 +1399,7 @@ public class SettingFragment extends DefFragment {
                                 break;
                             case R.string.pref_edit_password:
                             case R.string.pref_exit_app_pwd:
+                            case R.string.pref_printer_door_qrcode:
                                 GPref.putStr(getActivity(), id, et.getText().toString());
                                 break;
                         }

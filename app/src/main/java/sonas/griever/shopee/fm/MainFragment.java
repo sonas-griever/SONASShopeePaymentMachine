@@ -15,8 +15,10 @@ import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnTouchListener;
@@ -60,6 +62,7 @@ import sonas.griever.shopee.fm.payment.PaymentAndConfirmOrderFragment;
 import sonas.griever.shopee.fm.search.ReOpenStoreFragment;
 import sonas.griever.shopee.fm.search.ShowAlarmMaintainFragment;
 import sonas.griever.shopee.fm.search.VerifyCodeFragment;
+import sonas.griever.shopee.protocol.HilleverTools;
 import sonas.griever.shopee.listener.OnStatusChangeListener;
 import sonas.griever.shopee.obj.param.KioskDeviceStatus;
 import sonas.griever.shopee.obj.param.KioskErrorRecord;
@@ -70,6 +73,7 @@ import sonas.griever.shopee.sys.MLangPack;
 import sonas.griever.shopee.sys.SysParam;
 import sonas.griever.sonas.obj.account.UserAccountData;
 import sonas.griever.soyal.standard.obj.DeviceEventCode;
+import sonas.griever.soyal.tool.ReaderTools;
 import sonas.griever.soyal.standard.obj.KioskSys;
 import sonas.griever.soyal.standard.obj.ViewAction;
 
@@ -109,6 +113,8 @@ public class MainFragment extends UIFragment {
     private ImageView ReceiveBillIV;
     private ImageView PrinterIV;
     private ImageView ShopeeServerIV;
+    private EditText CheckInCodeET;
+    private long lastPrinterDoorQrAt;
 
 
     public MainFragment() {
@@ -387,6 +393,20 @@ public class MainFragment extends UIFragment {
         sys_iv.setId(SysIconID);
         sys_iv.setOnLongClickListener(IconLongClickListener);
         MainLayout.addView(sys_iv);
+
+        CheckInCodeET = new EditText(getActivity());
+        rparams = GView.getRLParam();
+        rparams.width = 1;
+        rparams.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        CheckInCodeET.setLayoutParams(rparams);
+        CheckInCodeET.setSingleLine(true);
+        CheckInCodeET.setBackgroundColor(Color.TRANSPARENT);
+        CheckInCodeET.setTextColor(Color.TRANSPARENT);
+        CheckInCodeET.setTextSize(GSet.getScaleFloat(SmallTitleSize));
+        CheckInCodeET.setGravity(Gravity.CENTER);
+        CheckInCodeET.setInputType(InputType.TYPE_NULL);
+        CheckInCodeET.setOnKeyListener(mOnHIDQRCodeListener);
+        MainLayout.addView(CheckInCodeET);
     }
 
     private ImageView getDisconnectIcon(int res_id) {
@@ -928,6 +948,8 @@ public class MainFragment extends UIFragment {
         MainActivity.instance.setHomeIcon(false);
         GCoreService.setTouchDetectListener(touchDetectListener);
         initProcessTimer();
+        initHIDQRCodeTimer();
+        focusHIDQRCode();
 
         isResumed = true;
     }
@@ -944,6 +966,7 @@ public class MainFragment extends UIFragment {
         super.ExecuteOnPauseAction(is_removing);
         isNowTopView = false;
         releaseProcessTimer();
+        releaseHIDQRCodeTimer();
         releaseStandByTimer();
         GCoreService.removeTouchDetectListener();
         MainActivity.instance.setHomeIcon(true);
@@ -1254,6 +1277,14 @@ public class MainFragment extends UIFragment {
         @Override
         public boolean onTouch(View v, MotionEvent event) {
             lastTouchTime = System.currentTimeMillis();
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                mHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        focusHIDQRCode();
+                    }
+                });
+            }
             // System.out.println("onTouch:" + lastTouchTime);
             // if (event.getAction() == MotionEvent.ACTION_OUTSIDE) {
             // initStandByTimer();
@@ -1286,6 +1317,139 @@ public class MainFragment extends UIFragment {
             }
         }, 1500);
         return true;
+    }
+
+    private Timer hidQRCodeTimer;
+
+    private boolean initHIDQRCodeTimer() {
+        if (hidQRCodeTimer != null) {
+            return false;
+        }
+        hidQRCodeTimer = new Timer();
+        hidQRCodeTimer.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                try {
+                    switch (ICheckApplication.Param_QRCodeModule) {
+                        case KioskSys.QRCODE_MODULE_NONE:
+                        case KioskSys.QRCODE_MODULE_HID:
+                        case KioskSys.QRCODE_MODULE_DEVICE:
+                            if (CheckInCodeET != null && !CheckInCodeET.isFocused()) {
+                                mHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        focusHIDQRCode();
+                                    }
+                                });
+                            }
+                            break;
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }, 1000, 1000);
+        return true;
+    }
+
+    private boolean releaseHIDQRCodeTimer() {
+        try {
+            if (hidQRCodeTimer == null) {
+                return false;
+            }
+            hidQRCodeTimer.cancel();
+            hidQRCodeTimer = null;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return true;
+    }
+
+    private void focusHIDQRCode() {
+        if (CheckInCodeET == null || SettingDialog != null) {
+            return;
+        }
+        try {
+            if (!CheckInCodeET.isFocused()) {
+                CheckInCodeET.requestFocus();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private View.OnKeyListener mOnHIDQRCodeListener = new View.OnKeyListener() {
+        @Override
+        public boolean onKey(View v, int keyCode, KeyEvent event) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
+                checkHIDQRCode();
+            }
+            return false;
+        }
+    };
+
+    private synchronized void checkHIDQRCode() {
+        if (CheckInCodeET == null) {
+            return;
+        }
+        String code = CheckInCodeET.getText().toString();
+        CheckInCodeET.setText(null);
+        if (code == null || code.trim().length() == 0) {
+            return;
+        }
+        try {
+            saveICheckLog("HID 掃描QRCode:" + ReaderTools.ConvHex(code.getBytes()));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        openPrinterDoorIfMatch(code);
+    }
+
+    private void openPrinterDoorIfMatch(String data) {
+        if (data == null) {
+            return;
+        }
+        String scanned = data.replace("\r", "").replace("\n", "").trim();
+        String configured = GPref.getPrefString(getActivity(), R.string.pref_printer_door_qrcode, "");
+        if (configured == null) {
+            return;
+        }
+        configured = configured.trim();
+        if (configured.length() == 0 || !configured.equals(scanned)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastPrinterDoorQrAt < 2000) {
+            return;
+        }
+        lastPrinterDoorQrAt = now;
+        new Thread() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                try {
+                    if (SerialCoreManager.isReady() && SerialCoreManager.instance().lockCtrlThread != null) {
+                        HilleverTools.HilleverPack res = SerialCoreManager.instance().lockCtrlThread.ctrlPrinterLock();
+                        ok = res != null && HilleverTools.isOperationSuccess(res);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                final boolean opened = ok;
+                mHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (opened) {
+                            saveICheckLog("固定QRCode開啟熱感機門");
+                            ShowDialog.showToastView("熱感機門已開啟", true);
+                        } else {
+                            saveICheckLog("固定QRCode開啟熱感機門失敗");
+                            ShowDialog.showToastView("熱感機門開啟失敗");
+                        }
+                    }
+                });
+            }
+        }.start();
     }
 
     private boolean releaseProcessTimer() {

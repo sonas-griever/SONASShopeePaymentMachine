@@ -410,7 +410,7 @@ public class GCMBoxManager {
                                       String col, int param_id, int now_v) {
         try {
             if (!json_obj.isNull(col)) {
-                int v = Integer.parseInt(json_obj.getString(col));
+                int v = parseGCMInt(json_obj.get(col));
                 // GPref.putInt(context,
                 // ICheckApplication.getPrefTimeName(context, param_id), v);
                 SysParam obj = new SysParam(param_id);
@@ -422,6 +422,13 @@ public class GCMBoxManager {
             e.printStackTrace();
         }
         return false;
+    }
+
+    private static int parseGCMInt(Object raw) {
+        if (raw instanceof Number) {
+            return ((Number) raw).intValue();
+        }
+        return Integer.parseInt(String.valueOf(raw).trim());
     }
 
     private static void saveGCMStr(Context context, JSONObject json_obj,
@@ -454,6 +461,7 @@ public class GCMBoxManager {
         saveGCMStr(context, json_obj, "SHOPEE_ACC_PRIVATE_SECRET", SysParam.SYS_PARAM_SHOPEE_ACC_PRIVATE_SECRET);
         saveGCMStr(context, json_obj, "SHOPEE_ACC_APP_SECRET", SysParam.SYS_PARAM_SHOPEE_ACC_APP_SECRET);
         saveGCMInt(context, json_obj, "SHOPEE_POINT_ID", SysParam.SYS_PARAM_SHOPEE_POINT_ID);
+        savePrefStr(context, json_obj, "pref_edit_password", R.string.pref_edit_password);
 
 //        saveGCMStr(context, json_obj, "TTY_BACK_COIN_HOPPER_4_RS232_NAME", SysParam.SYS_PARAM_TTY_BACK_COIN_HOPPER_4_RS232_NAME);
 //        saveGCMStr(context, json_obj, "TTY_BACK_COIN_HOPPER_3_RS232_NAME", SysParam.SYS_PARAM_TTY_BACK_COIN_HOPPER_3_RS232_NAME);
@@ -468,7 +476,7 @@ public class GCMBoxManager {
 //        saveGCMStr(context, json_obj, "TTY_LOCK_CTRL_RS485_NAME", SysParam.SYS_PARAM_TTY_LOCK_CTRL_RS485_NAME);
 
         checkMainMenuChange(context);
-
+        ICheckApplication.resetSysParam(context);
     }
 
     private static boolean savePrefFloat(Context context, JSONObject json_obj,
@@ -533,8 +541,7 @@ public class GCMBoxManager {
                 OutputStreamWriter myOutWriter = null;
                 FileOutputStream fOut = null;
                 try {
-                    File file = new File(MyPath.DrawableDirectory,
-                            "string_data.xml");
+                    File file = new File(MyPath.DrawableDirectory, "string_data.xml");
                     fOut = new FileOutputStream(file);
                     myOutWriter = new OutputStreamWriter(fOut);
                     myOutWriter.write(xml);
@@ -577,8 +584,7 @@ public class GCMBoxManager {
         try {
             if (xml != null && !xml.isEmpty()) {
                 StringDataHandler xmlHandler = new StringDataHandler(null);
-                XMLReader xr = SAXParserFactory.newInstance().newSAXParser()
-                        .getXMLReader();
+                XMLReader xr = SAXParserFactory.newInstance().newSAXParser().getXMLReader();
                 xr.setContentHandler(xmlHandler);
                 xr.parse(new InputSource(new StringReader(xml)));
                 StringPack pack = xmlHandler.getData();
@@ -1082,8 +1088,7 @@ public class GCMBoxManager {
                 os = new FileOutputStream(f.getPath());
                 byte[] b = new byte[2048];
                 int length;
-                System.out.println("dl start:" + f.getPath() + " > "
-                        + url.toString());
+                System.out.println("dl start:" + f.getPath() + " > " + url.toString());
                 while ((length = is.read(b)) != -1) {
                     os.write(b, 0, length);
                 }
@@ -1135,7 +1140,7 @@ public class GCMBoxManager {
      *
      */
     public static void saveIOTParam(Context context, JSONObject json_obj) {
-        saveSysParam(context,json_obj);
+        saveSysParam(context, json_obj);
     }
 
     public static void checkMainMenuChange(Context context) {
@@ -1214,7 +1219,7 @@ public class GCMBoxManager {
                 String key = dl_path + file_name;
                 String ConfigTempS3Path = "public/" + key;
 
-                System.out.println("dl:"+ConfigTempS3Path);
+                System.out.println("dl:" + ConfigTempS3Path);
 
                 ObjectMetadata res = null;
 
@@ -1425,8 +1430,8 @@ public class GCMBoxManager {
     public static JSONObject packIOTParam(Context ctxt) throws JSONException {
         JSONObject c = new JSONObject();
         c.put("ID_NUM", ICheckApplication.Param_IDNum);
-        c.put("BILL_DISPENSE_CST2", ICheckApplication.Param_BillDispenseCst1);
-        c.put("BILL_DISPENSE_CST1", ICheckApplication.Param_BillDispenseCst2);
+        c.put("BILL_DISPENSE_CST1", ICheckApplication.Param_BillDispenseCst1);
+        c.put("BILL_DISPENSE_CST2", ICheckApplication.Param_BillDispenseCst2);
         c.put("BACK_FIFTY_COIN_NEW_AMOUNT", ICheckApplication.Param_BackFiftyCoinNewAmount);
         c.put("BACK_TEN_COIN_NEW_AMOUNT", ICheckApplication.Param_BackTenCoinNewAmount);
         c.put("BACK_FIVE_COIN_NEW_AMOUNT", ICheckApplication.Param_BackFiveCoinNewAmount);
@@ -1436,31 +1441,40 @@ public class GCMBoxManager {
         GTools.putJSONStr(c, "SHOPEE_ACC_APP_SECRET", ICheckApplication.Param_ShopeeAccAppSecret);
         c.put("SHOPEE_POINT_ID", ICheckApplication.Param_ShopeePointID);
 
+        GTools.putJSONStr(c, "pref_edit_password", GPref.getPrefString(ctxt, R.string.pref_edit_password, R.string.pref_default_edit_password));
 //        GTools.putJSONStr(c, "pref_cash_info_edit_password", GPref.getPrefString(ctxt, R.string.pref_cash_info_edit_password, R.string.pref_default_edit_password));
-        GTools.putJSONStr(c, "pref_alarm_main_bill_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_bill_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_bill_dispense_cassette_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_bill_dispense_cassette_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_one_coin_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_one_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_five_coin_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_five_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_ten_coin_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_ten_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_alarm_fifty_coin_count",  GPref.getPrefString(ctxt, R.string.pref_alarm_fifty_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_100_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_100_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_500_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_500_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_1000_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_1000_count, "0"));
-        GTools.putJSONStr(c, "pref_bill_100_count",  GPref.getPrefString(ctxt, R.string.pref_bill_100_count, "0"));
-        GTools.putJSONStr(c, "pref_bill_500_count",  GPref.getPrefString(ctxt, R.string.pref_bill_500_count, "0"));
-        GTools.putJSONStr(c, "pref_bill_1000_count",  GPref.getPrefString(ctxt, R.string.pref_bill_1000_count, "0"));
-        GTools.putJSONStr(c, "pref_one_coin_count",  GPref.getPrefString(ctxt, R.string.pref_one_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_five_coin_count",  GPref.getPrefString(ctxt, R.string.pref_five_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_ten_coin_count",  GPref.getPrefString(ctxt, R.string.pref_ten_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_fifty_coin_count",  GPref.getPrefString(ctxt, R.string.pref_fifty_coin_count, "0"));
-        GTools.putJSONStr(c, "pref_bill_dispense_cassette_1_count",  GPref.getPrefString(ctxt, R.string.pref_bill_dispense_cassette_1_count, "0"));
-        GTools.putJSONStr(c, "pref_bill_dispense_cassette_2_count",  GPref.getPrefString(ctxt, R.string.pref_bill_dispense_cassette_2_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_1_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_1_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_2_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_2_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_3_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_3_count, "0"));
-        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_4_count",  GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_4_count, "0"));
-
+        GTools.putJSONStr(c, "pref_printer_door_qrcode", GPref.getPrefString(ctxt, R.string.pref_printer_door_qrcode, ""));
+        GTools.putJSONStr(c, "pref_alarm_main_bill_count", GPref.getPrefString(ctxt, R.string.pref_alarm_main_bill_count, String.valueOf(PatchManager.DEFAULT_MAIN_BILL_FULL_COUNT)));
+        GTools.putJSONStr(c, "pref_alarm_bill_count", GPref.getPrefString(ctxt, R.string.pref_alarm_bill_count, String.valueOf(PatchManager.DEFAULT_BILL_FULL_COUNT)));
+        GTools.putJSONStr(c, "pref_alarm_bill_dispense_cassette_count", GPref.getPrefString(ctxt, R.string.pref_alarm_bill_dispense_cassette_count, "0"));
+        GTools.putJSONStr(c, "pref_alarm_one_coin_count", GPref.getPrefString(ctxt, R.string.pref_alarm_one_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_alarm_one_coin_full_notify_count", GPref.getPrefString(ctxt, R.string.pref_alarm_one_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_ONE_COIN_FULL_NOTIFY)));
+        GTools.putJSONStr(c, "pref_one_coin_full_stop_count", GPref.getPrefString(ctxt, R.string.pref_one_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_ONE_COIN_FULL_STOP)));
+        GTools.putJSONStr(c, "pref_alarm_five_coin_count", GPref.getPrefString(ctxt, R.string.pref_alarm_five_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_alarm_five_coin_full_notify_count", GPref.getPrefString(ctxt, R.string.pref_alarm_five_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_FIVE_COIN_FULL_NOTIFY)));
+        GTools.putJSONStr(c, "pref_five_coin_full_stop_count", GPref.getPrefString(ctxt, R.string.pref_five_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_FIVE_COIN_FULL_STOP)));
+        GTools.putJSONStr(c, "pref_alarm_ten_coin_count", GPref.getPrefString(ctxt, R.string.pref_alarm_ten_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_alarm_ten_coin_full_notify_count", GPref.getPrefString(ctxt, R.string.pref_alarm_ten_coin_full_notify_count, "1100"));
+        GTools.putJSONStr(c, "pref_ten_coin_full_stop_count", GPref.getPrefString(ctxt, R.string.pref_ten_coin_full_stop_count, "1400"));
+        GTools.putJSONStr(c, "pref_alarm_fifty_coin_count", GPref.getPrefString(ctxt, R.string.pref_alarm_fifty_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_alarm_fifty_coin_full_notify_count", GPref.getPrefString(ctxt, R.string.pref_alarm_fifty_coin_full_notify_count, String.valueOf(PatchManager.DEFAULT_FIFTY_COIN_FULL_NOTIFY)));
+        GTools.putJSONStr(c, "pref_fifty_coin_full_stop_count", GPref.getPrefString(ctxt, R.string.pref_fifty_coin_full_stop_count, String.valueOf(PatchManager.DEFAULT_FIFTY_COIN_FULL_STOP)));
+        GTools.putJSONStr(c, "pref_main_bill_100_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_100_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_500_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_500_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_1000_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_1000_count, "0"));
+        GTools.putJSONStr(c, "pref_bill_100_count", GPref.getPrefString(ctxt, R.string.pref_bill_100_count, "0"));
+        GTools.putJSONStr(c, "pref_bill_500_count", GPref.getPrefString(ctxt, R.string.pref_bill_500_count, "0"));
+        GTools.putJSONStr(c, "pref_bill_1000_count", GPref.getPrefString(ctxt, R.string.pref_bill_1000_count, "0"));
+        GTools.putJSONStr(c, "pref_one_coin_count", GPref.getPrefString(ctxt, R.string.pref_one_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_five_coin_count", GPref.getPrefString(ctxt, R.string.pref_five_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_ten_coin_count", GPref.getPrefString(ctxt, R.string.pref_ten_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_fifty_coin_count", GPref.getPrefString(ctxt, R.string.pref_fifty_coin_count, "0"));
+        GTools.putJSONStr(c, "pref_bill_dispense_cassette_1_count", GPref.getPrefString(ctxt, R.string.pref_bill_dispense_cassette_1_count, "0"));
+        GTools.putJSONStr(c, "pref_bill_dispense_cassette_2_count", GPref.getPrefString(ctxt, R.string.pref_bill_dispense_cassette_2_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_1_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_1_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_2_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_2_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_3_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_3_count, "0"));
+        GTools.putJSONStr(c, "pref_main_bill_dispense_cassette_4_count", GPref.getPrefString(ctxt, R.string.pref_main_bill_dispense_cassette_4_count, "0"));
 
 
 //        GTools.putJSONStr(c, "TTY_BACK_COIN_HOPPER_4_RS232_NAME", ICheckApplication.Param_ttyBackCoinHopper4RS232Name);

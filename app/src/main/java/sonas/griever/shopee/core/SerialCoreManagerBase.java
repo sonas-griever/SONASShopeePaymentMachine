@@ -167,6 +167,23 @@ public class SerialCoreManagerBase {
     protected final int TenCoinNode = 0;
     protected final int FiftyCoinNode = 1;
 
+    private void applyCoinFullNotice(boolean status, String coinName) {
+        if (DevicePatchNoticeStatus == null) {
+            return;
+        }
+        ICheckApplication.getMainDB().updateDeviceStatusRelayStatus(DevicePatchNoticeStatus);
+        if (status) {
+            ShopeeErrorRecord.insertError(coinName, ShopeeTools.ShopeeError.DEVICE_STATUS_ERROR,
+                    DeviceEventCode.EVENT_CODE_DEVICE_HOPPER_NEAR_FULL, "超過通知水位"
+                    , ShopeeTools.ShopeeError.ERROR_TYPE_CASH_HIGH_LEVEL, "清幣", ShopeeTools.ShopeeError.DEVICE_ISSUE_CODE_REPAIRING);
+            KioskErrorRecord.insert(KioskErrorRecord.ERROR_CODE_CASH_HIGH_LEVEL, coinName + "超過通知水位");
+        } else {
+            ShopeeErrorRecord.insertError(coinName, ShopeeTools.ShopeeError.DEVICE_STATUS_NORMAL,
+                    DeviceEventCode.EVENT_CODE_DEVICE_HOPPER_NEAR_FULL, "水位正常"
+                    , ShopeeTools.ShopeeError.ERROR_TYPE_CASH_HIGH_LEVEL, null, ShopeeTools.ShopeeError.DEVICE_ISSUE_CODE_NORMAL);
+        }
+    }
+
     /**
      * 硬幣 發票 補給狀況
      */
@@ -238,6 +255,30 @@ public class SerialCoreManagerBase {
 ////                                DeviceEventLog.insertDeviceEventLog(DeviceEventCode.EVENT_CODE_DEVICE_HOPPER_LOW_LEVEL, DeviceEventLog.EVENT_TYPE_NOTIFY, "desc:[Hopper 10]" + "coin low level");
 //                                AWSIotNotifyLog.addKioskHighNotify("10元零錢箱低幣位");
 //                            }
+                        }
+                        break;
+                    case PatchManager.DEVICE_BACK_ONE_COIN_FULL_NOTIFY:
+                        if (DevicePatchNoticeStatus.DI07 != status) {
+                            DevicePatchNoticeStatus.DI07 = status;
+                            applyCoinFullNotice(status, "1元數量");
+                        }
+                        break;
+                    case PatchManager.DEVICE_BACK_FIVE_COIN_FULL_NOTIFY:
+                        if (DevicePatchNoticeStatus.DI03 != status) {
+                            DevicePatchNoticeStatus.DI03 = status;
+                            applyCoinFullNotice(status, "5元數量");
+                        }
+                        break;
+                    case PatchManager.DEVICE_BACK_TEN_COIN_FULL_NOTIFY:// 10元滿幣通知
+                        if (DevicePatchNoticeStatus.DI04 != status) {
+                            DevicePatchNoticeStatus.DI04 = status;
+                            applyCoinFullNotice(status, "10元數量");
+                        }
+                        break;
+                    case PatchManager.DEVICE_BACK_FIFTY_COIN_FULL_NOTIFY:
+                        if (DevicePatchNoticeStatus.DI02 != status) {
+                            DevicePatchNoticeStatus.DI02 = status;
+                            applyCoinFullNotice(status, "50元數量");
                         }
                         break;
                     case PatchManager.DEVICE_BACK_FIFTY_COIN:// 50元

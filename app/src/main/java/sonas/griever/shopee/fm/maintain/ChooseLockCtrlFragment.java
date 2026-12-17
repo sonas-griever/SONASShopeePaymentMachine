@@ -21,12 +21,13 @@ import sonas.griever.shopee.sys.GSet;
 public class ChooseLockCtrlFragment extends UIFragment {
 
     private static final int CancelID = 310;
-    private static final int NextID = 311;
-    private static final int ManualOpenID = 312;
-    private static final int ECLock1OpenID = 313;
-    private static final int ECLock1CloseID = 314;
-    private static final int ECLock2OpenID = 315;
-    private static final int ECLock2CloseID = 316;
+    private static final int PrinterOpenID = 312;
+    private static final int UpperElectricOpenID = 313;
+    private static final int UpperElectricCloseID = 314;
+    private static final int LowerElectricOpenID = 315;
+    private static final int LowerElectricCloseID = 316;
+    private static final int UpperMagneticOpenID = 317;
+    private static final int UpperMagneticCloseID = 318;
 
 
     public ChooseLockCtrlFragment() {
@@ -70,7 +71,7 @@ public class ChooseLockCtrlFragment extends UIFragment {
         Title_TV.setLayoutParams(lparams);
         Title_TV.setTextColor(getBigTitleTextColor());
         Title_TV.setTextSize(GSet.getScaleFloat(BBigTitleSize));
-        Title_TV.setText(getLString("getChooseMaintainAction"));
+        Title_TV.setText(getLString("getLockCtrl"));
         Title_TV.setGravity(Gravity.CENTER);
         setTextBold(Title_TV);
         title_layout.addView(Title_TV);
@@ -85,46 +86,17 @@ public class ChooseLockCtrlFragment extends UIFragment {
         menu_layout.setGravity(Gravity.CENTER);
         title_layout.addView(menu_layout);
 
-        TextView ManualOpenTV = getButton(ManualOpenID, getLString("getManualOpen"));
-        lparams = (LinearLayout.LayoutParams) ManualOpenTV.getLayoutParams();
+        TextView printerOpenTV = getButton(PrinterOpenID, getLString("getPrinterLockOpen"));
+        lparams = (LinearLayout.LayoutParams) printerOpenTV.getLayoutParams();
         lparams.topMargin = GSet.getMargin(100);
-        menu_layout.addView(ManualOpenTV);
+        menu_layout.addView(printerOpenTV);
 
-        LinearLayout row_layout = new LinearLayout(getActivity());
-        lparams = GView.getLLParam();
-        lparams.topMargin = GSet.Margin50;
-        row_layout.setLayoutParams(lparams);
-        menu_layout.addView(row_layout);
-
-        TextView ECLock1OpenTV = getButton(ECLock1OpenID, getLString("getECLock1Open"));
-        lparams = (LinearLayout.LayoutParams) ECLock1OpenTV.getLayoutParams();
-        lparams.leftMargin = GSet.Margin10;
-        lparams.rightMargin = GSet.Margin10;
-        row_layout.addView(ECLock1OpenTV);
-
-        TextView ECLock1CloseTV = getButton(ECLock1CloseID, getLString("getECLock1Close"));
-        lparams = (LinearLayout.LayoutParams) ECLock1CloseTV.getLayoutParams();
-        lparams.leftMargin = GSet.Margin10;
-        lparams.rightMargin = GSet.Margin10;
-        row_layout.addView(ECLock1CloseTV);
-
-        row_layout = new LinearLayout(getActivity());
-        lparams = GView.getLLParam();
-        lparams.topMargin = GSet.Margin50;
-        row_layout.setLayoutParams(lparams);
-        menu_layout.addView(row_layout);
-
-        TextView ECLock2OpenTV = getButton(ECLock2OpenID, getLString("getECLock2Open"));
-        lparams = (LinearLayout.LayoutParams) ECLock2OpenTV.getLayoutParams();
-        lparams.leftMargin = GSet.Margin10;
-        lparams.rightMargin = GSet.Margin10;
-        row_layout.addView(ECLock2OpenTV);
-
-        TextView ECLock2CloseTV = getButton(ECLock2CloseID, getLString("getECLock2Close"));
-        lparams = (LinearLayout.LayoutParams) ECLock2CloseTV.getLayoutParams();
-        lparams.leftMargin = GSet.Margin10;
-        lparams.rightMargin = GSet.Margin10;
-        row_layout.addView(ECLock2CloseTV);
+        addLockRow(menu_layout, UpperElectricOpenID, getLString("getUpperElectricLockOpen"),
+                UpperElectricCloseID, getLString("getUpperElectricLockClose"));
+        addLockRow(menu_layout, LowerElectricOpenID, getLString("getLowerElectricLockOpen"),
+                LowerElectricCloseID, getLString("getLowerElectricLockClose"));
+        addLockRow(menu_layout, UpperMagneticOpenID, getLString("getUpperMagneticLockOpen"),
+                UpperMagneticCloseID, getLString("getUpperMagneticLockClose"));
 
         LinearLayout bottom_layout = new LinearLayout(getActivity());
         rparams = GView.getRLParam();
@@ -161,6 +133,26 @@ public class ChooseLockCtrlFragment extends UIFragment {
 
     }
 
+    private void addLockRow(LinearLayout menu_layout, int openId, String openText, int closeId, String closeText) {
+        LinearLayout row_layout = new LinearLayout(getActivity());
+        LinearLayout.LayoutParams lparams = GView.getLLParam();
+        lparams.topMargin = GSet.Margin50;
+        row_layout.setLayoutParams(lparams);
+        menu_layout.addView(row_layout);
+
+        TextView openTV = getButton(openId, openText);
+        lparams = (LinearLayout.LayoutParams) openTV.getLayoutParams();
+        lparams.leftMargin = GSet.Margin10;
+        lparams.rightMargin = GSet.Margin10;
+        row_layout.addView(openTV);
+
+        TextView closeTV = getButton(closeId, closeText);
+        lparams = (LinearLayout.LayoutParams) closeTV.getLayoutParams();
+        lparams.leftMargin = GSet.Margin10;
+        lparams.rightMargin = GSet.Margin10;
+        row_layout.addView(closeTV);
+    }
+
     public TextView getButton(int id, String txt) {
         TextView btn = new TextView(getActivity());
         ViewGroup.LayoutParams lparams = GView.getLLParam();
@@ -190,13 +182,13 @@ public class ChooseLockCtrlFragment extends UIFragment {
                 case CancelID:
                     goChooseMaintainAction();
                     break;
-                case NextID:
-                    break;
-                case ManualOpenID:
-                case ECLock1OpenID:
-                case ECLock1CloseID:
-                case ECLock2OpenID:
-                case ECLock2CloseID:
+                case PrinterOpenID:
+                case UpperElectricOpenID:
+                case UpperElectricCloseID:
+                case LowerElectricOpenID:
+                case LowerElectricCloseID:
+                case UpperMagneticOpenID:
+                case UpperMagneticCloseID:
                     new Thread() {
                         @Override
                         public void run() {
@@ -204,38 +196,43 @@ public class ChooseLockCtrlFragment extends UIFragment {
                             try {
                                 HilleverTools.HilleverPack res = null;
                                 final String name = ((TextView) view).getText().toString();
-                                switch (view.getId()) {
-                                    case ManualOpenID:
-                                        res = SerialCoreManager.instance().lockCtrlThread.ctrlManualDoor();
-                                        break;
-                                    case ECLock1OpenID:
-                                        res = SerialCoreManager.instance().lockCtrlThread.ctrlCellLight(true);
-                                        break;
-                                    case ECLock1CloseID:
-                                        res = SerialCoreManager.instance().lockCtrlThread.ctrlCellLight(false);
-                                        break;
-                                    case ECLock2OpenID:
-                                        res = SerialCoreManager.instance().lockCtrlThread.ctrlKitchenLight(true);
-                                        break;
-                                    case ECLock2CloseID:
-                                        res = SerialCoreManager.instance().lockCtrlThread.ctrlKitchenLight(false);
-                                        break;
+                                SerialCoreManager.SerialPortThread thread = SerialCoreManager.instance().lockCtrlThread;
+                                if (thread != null) {
+                                    switch (view.getId()) {
+                                        case PrinterOpenID:
+                                            res = thread.ctrlPrinterLock();
+                                            break;
+                                        case UpperElectricOpenID:
+                                            res = thread.ctrlUpperElectricLock(true);
+                                            break;
+                                        case UpperElectricCloseID:
+                                            res = thread.ctrlUpperElectricLock(false);
+                                            break;
+                                        case LowerElectricOpenID:
+                                            res = thread.ctrlLowerElectricLock(true);
+                                            break;
+                                        case LowerElectricCloseID:
+                                            res = thread.ctrlLowerElectricLock(false);
+                                            break;
+                                        case UpperMagneticOpenID:
+                                            res = thread.ctrlUpperMagneticLock(true);
+                                            break;
+                                        case UpperMagneticCloseID:
+                                            res = thread.ctrlUpperMagneticLock(false);
+                                            break;
+                                    }
                                 }
-                                if (res != null && res.isFormatOk()) {
-                                    mHandler.post(new Runnable() {
-                                        @Override
-                                        public void run() {
+                                final boolean ok = res != null && HilleverTools.isOperationSuccess(res);
+                                mHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (ok) {
                                             ShowDialog.showToastView(name + "成功", true);
-                                        }
-                                    });
-                                } else {
-                                    mHandler.post(new Runnable() {
-                                        @Override
-                                        public void run() {
+                                        } else {
                                             ShowDialog.showToastView(name + "失敗");
                                         }
-                                    });
-                                }
+                                    }
+                                });
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }

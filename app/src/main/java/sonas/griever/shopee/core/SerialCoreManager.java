@@ -36,6 +36,7 @@ import sonas.griever.shopee.obj.param.KioskDeviceStatus;
 import sonas.griever.shopee.obj.param.KioskErrorRecord;
 import sonas.griever.shopee.obj.param.ModuleLog;
 import sonas.griever.shopee.obj.param.ShopeeErrorRecord;
+import sonas.griever.shopee.protocol.HilleverMachineIo;
 import sonas.griever.shopee.protocol.HilleverTools;
 import sonas.griever.shopee.sys.MyPath;
 import sonas.griever.sonas.paytool.obj.EDCMethod;
@@ -420,6 +421,10 @@ public class SerialCoreManager extends SerialCoreManagerBase {
             gpioCtrlManager = new GPIOManager(mContext);
         }
 
+        PatchManager.checkStatus(mContext, PatchManager.DEVICE_BACK_ONE_COIN);
+        PatchManager.checkStatus(mContext, PatchManager.DEVICE_BACK_FIVE_COIN);
+        PatchManager.checkStatus(mContext, PatchManager.DEVICE_BACK_TEN_COIN);
+        PatchManager.checkStatus(mContext, PatchManager.DEVICE_BACK_FIFTY_COIN);
         System.out.println("SerialCoreManager init end");
     }
 
@@ -685,6 +690,27 @@ public class SerialCoreManager extends SerialCoreManagerBase {
     public class SerialPortThread extends Thread {
         private int PRate = 5;
 
+        /** 淹水、市電斷電要持續超過這段時間才發報 */
+        private static final long LOCK_HOLD_ALARM_MS = 6000L;
+        /** 有下開門或關門指令後，這段時間內的回饋變化不算異常開啟 */
+        private static final long DOOR_COMMAND_IGNORE_MS = 10000L;
+        private static final int LOCK_EVENT_WATER = 1201;
+        private static final int LOCK_EVENT_MAINS = 1202;
+        private static final int LOCK_EVENT_UPPER_DOOR = 1203;
+        private static final int LOCK_EVENT_LOWER_DOOR = 1204;
+
+        private long waterSince;
+        private boolean waterAlarmed;
+        private long mainsSince;
+        private boolean mainsAlarmed;
+        /** null 表示還沒有第一筆基準，不拿來判斷異常開啟 */
+        private Boolean upperDoorWasOpen;
+        private Boolean lowerDoorWasOpen;
+        private boolean upperDoorAbnormal;
+        private boolean lowerDoorAbnormal;
+        private volatile long upperDoorCommandUntil;
+        private volatile long lowerDoorCommandUntil;
+
         private boolean Stop = false;
         private boolean isOver = false;
         private JCMID003 jcmid003;// JCM收鈔機
@@ -850,6 +876,7 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                         backBillF53Polling();
                         break;
                     case KioskDevice.DeviceQRCodeModule:// QRCode
+                        qrCodePolling();
                         break;
                     case KioskDevice.DeviceBackCoin1://
                     case KioskDevice.DeviceBackCoin5://
@@ -866,6 +893,69 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                 }
             } catch (Exception e) {
                 e.printStackTrace();
+            }
+        }
+
+        private List<Byte> qrCodeDataList = new ArrayList<Byte>();
+        private long lastQrCodeTime;
+
+        /**
+         * 讀取掃碼機序列埠。一筆資料以 0x0D 結尾，交給目前的掃描監聽。
+         */
+        private void qrCodePolling() {
+            if (QRCodeRS232SP == null) {
+                return;
+            }
+            QRCodeRS232Lock.lock();
+            try {
+                byte[] data = null;
+                try {
+                    data = QRCodeRS232SP.readByte(200);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                if (data != null) {
+                    lastQrCodeTime = System.currentTimeMillis();
+                    for (byte b : data) {
+                        if (b == (byte) 0x0A) {
+                            continue;
+                        }
+                        qrCodeDataList.add(b);
+                    }
+                    deliverQrCodeLine();
+                }
+                if (!qrCodeDataList.isEmpty() && System.currentTimeMillis() - lastQrCodeTime > 1000) {
+                    qrCodeDataList.clear();
+                }
+            } finally {
+                QRCodeRS232Lock.unlock();
+            }
+        }
+
+        private void deliverQrCodeLine() {
+            int end = -1;
+            int size = qrCodeDataList.size();
+            for (int i = 0; i < size; i++) {
+                if (qrCodeDataList.get(i) == (byte) 0x0D) {
+                    end = i;
+                    break;
+                }
+            }
+            if (end < 0) {
+                return;
+            }
+            byte[] line = new byte[end];
+            for (int i = 0; i < end; i++) {
+                line[i] = qrCodeDataList.get(i);
+            }
+            List<Byte> remain = new ArrayList<Byte>();
+            for (int i = end + 1; i < size; i++) {
+                remain.add(qrCodeDataList.get(i));
+            }
+            qrCodeDataList = remain;
+            String text = new String(line).trim();
+            if (text.length() > 0 && mOnQRCodeScanListener != null) {
+                mOnQRCodeScanListener.onScanned(text);
             }
         }
 
@@ -890,12 +980,12 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                 boolean connect = rios != null && rios.isFormatOk();
                 is_need_push = checkConnect(DeviceLockCtrlStatus, connect);
 
-                if (is_need_push) {
-                    pushDeviceStatus(DeviceLockCtrlStatus);
+                if (connect) {
+                    is_need_push |= refreshLockCtrlIoStatus();
                 }
 
-                if (connect) {
-
+                if (is_need_push) {
+                    pushLockCtrlStatus(DeviceLockCtrlStatus);
                 }
 
             } finally {
@@ -906,6 +996,144 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                 }
             }
             return rios;
+        }
+
+        /**
+         * 讀取接點狀態，有變化時寫入 DeviceLockCtrlStatus.OtherStatus1。
+         * 呼叫端需已持有 LockCtrlRS485Lock。
+         */
+        private boolean refreshLockCtrlIoStatus() {
+            if (LockCtrlRS485SP == null) {
+                return false;
+            }
+            try {
+                HilleverMachineIo.SensorInputs inputs = HilleverMachineIo.querySensorInputs(LockCtrlRS485SP, 0);
+                int printerLock = HilleverMachineIo.queryPrinterLock(LockCtrlRS485SP, 0);
+                if (inputs == null || printerLock < 0) {
+                    return false;
+                }
+                evaluateLockCtrlAlarms(inputs);
+                String json = HilleverMachineIo.toStatusJson(inputs, printerLock);
+                if (!ReaderTools.isStringChange(DeviceLockCtrlStatus.OtherStatus1, json)) {
+                    return false;
+                }
+                DeviceLockCtrlStatus.OtherStatus1 = json;
+                ICheckApplication.getMainDB().updateKioskDeviceStatus(DeviceLockCtrlStatus);
+                sendOnStatusChange(KioskDevice.DeviceLockCtrl, DeviceLockCtrlStatus);
+                return true;
+            } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+            }
+        }
+
+        /**
+         * 淹水、市電斷電要持續超過 6 秒才發報。
+         * 上門、下門沒有開或關指令時，由關變成開才發異常開啟。
+         * 回饋位元 1 視為開。
+         */
+        private void evaluateLockCtrlAlarms(HilleverMachineIo.SensorInputs inputs) {
+            long now = System.currentTimeMillis();
+            if (inputs.waterIntrusion) {
+                if (waterSince == 0) {
+                    waterSince = now;
+                } else if (!waterAlarmed && now - waterSince >= LOCK_HOLD_ALARM_MS) {
+                    waterAlarmed = true;
+                    reportLockAlarm(true, LOCK_EVENT_WATER, "淹水", "淹水警報", "檢查進水");
+                }
+            } else {
+                waterSince = 0;
+                if (waterAlarmed) {
+                    waterAlarmed = false;
+                    reportLockAlarm(false, LOCK_EVENT_WATER, "淹水", "水位恢復", null);
+                }
+            }
+            if (inputs.powerCutNotify) {
+                if (mainsSince == 0) {
+                    mainsSince = now;
+                } else if (!mainsAlarmed && now - mainsSince >= LOCK_HOLD_ALARM_MS) {
+                    mainsAlarmed = true;
+                    reportLockAlarm(true, LOCK_EVENT_MAINS, "市電", "市電斷電", "檢查市電");
+                }
+            } else {
+                mainsSince = 0;
+                if (mainsAlarmed) {
+                    mainsAlarmed = false;
+                    reportLockAlarm(false, LOCK_EVENT_MAINS, "市電", "市電恢復", null);
+                }
+            }
+            upperDoorAbnormal = evaluateDoorOpen(inputs.upperElectricLock, upperDoorWasOpen,
+                    upperDoorAbnormal, upperDoorCommandUntil, now, LOCK_EVENT_UPPER_DOOR, "上門");
+            upperDoorWasOpen = inputs.upperElectricLock;
+            lowerDoorAbnormal = evaluateDoorOpen(inputs.lowerElectricLock, lowerDoorWasOpen,
+                    lowerDoorAbnormal, lowerDoorCommandUntil, now, LOCK_EVENT_LOWER_DOOR, "下門");
+            lowerDoorWasOpen = inputs.lowerElectricLock;
+        }
+
+        private boolean evaluateDoorOpen(boolean open, Boolean wasOpen, boolean alarmed, long commandUntil,
+                                         long now, int eventCode, String doorName) {
+            if (wasOpen == null) {
+                return alarmed;
+            }
+            if (!wasOpen && open && now >= commandUntil) {
+                if (!alarmed) {
+                    reportLockAlarm(true, eventCode, doorName, doorName + "異常開啟", "檢查門");
+                    return true;
+                }
+            } else if (!open && alarmed) {
+                reportLockAlarm(false, eventCode, doorName, doorName + "已關閉", null);
+                return false;
+            }
+            return alarmed;
+        }
+
+        private void markUpperDoorCommand() {
+            upperDoorCommandUntil = System.currentTimeMillis() + DOOR_COMMAND_IGNORE_MS;
+        }
+
+        private void markLowerDoorCommand() {
+            lowerDoorCommandUntil = System.currentTimeMillis() + DOOR_COMMAND_IGNORE_MS;
+        }
+
+        private void reportLockAlarm(boolean error, int eventCode, String name, String message, String action) {
+            BaseFragment.saveICheckLog(name + " " + message);
+            if (error) {
+                ShopeeErrorRecord.insertError(name, ShopeeTools.ShopeeError.DEVICE_STATUS_ERROR,
+                        eventCode, message, ShopeeTools.ShopeeError.ERROR_TYPE_OTHER,
+                        action, ShopeeTools.ShopeeError.DEVICE_ISSUE_CODE_REPAIRING);
+                KioskErrorRecord.insert(KioskErrorRecord.ERROR_CODE_OTHER_ERROR, message);
+            } else {
+                ShopeeErrorRecord.insertError(name, ShopeeTools.ShopeeError.DEVICE_STATUS_NORMAL,
+                        eventCode, message, ShopeeTools.ShopeeError.ERROR_TYPE_OTHER,
+                        null, ShopeeTools.ShopeeError.DEVICE_ISSUE_CODE_NORMAL);
+                KioskErrorRecord.insert(KioskErrorRecord.ERROR_CODE_OTHER_ERROR, message);
+            }
+        }
+
+        /**
+         * 遠端斷電。送到 Port 3 的斷電控制，沒有對應的遠端復電。
+         *
+         * @return 控制板回應成功時為 true
+         */
+        public boolean remotePowerCut() {
+            HilleverTools.HilleverPack rios = null;
+            try {
+                LockCtrlRS485Lock.lock();
+                if (LockCtrlRS485SP != null) {
+                    try {
+                        rios = HilleverMachineIo.remotePowerCut(LockCtrlRS485SP, 0);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            } finally {
+                try {
+                    LockCtrlRS485Lock.unlock();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return rios != null && HilleverTools.isOperationSuccess(rios);
         }
 
         public HilleverTools.HilleverPack ctrlManualDoor() {
@@ -930,6 +1158,7 @@ public class SerialCoreManager extends SerialCoreManagerBase {
         }
 
         public HilleverTools.HilleverPack ctrlCellLight(boolean ctrl) {
+            markUpperDoorCommand();
             HilleverTools.HilleverPack rios = null;
             try {
                 LockCtrlRS485Lock.lock();
@@ -951,6 +1180,7 @@ public class SerialCoreManager extends SerialCoreManagerBase {
         }
 
         public HilleverTools.HilleverPack ctrlKitchenLight(boolean ctrl) {
+            markLowerDoorCommand();
             HilleverTools.HilleverPack rios = null;
             try {
                 LockCtrlRS485Lock.lock();
@@ -969,6 +1199,102 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                 }
             }
             return rios;
+        }
+
+        /** 熱感機門鎖。協議只有開。 */
+        public HilleverTools.HilleverPack ctrlPrinterLock() {
+            return ctrlManualDoor();
+        }
+
+        /** 上門電插鎖。 */
+        public HilleverTools.HilleverPack ctrlUpperElectricLock(boolean open) {
+            return ctrlCellLight(open);
+        }
+
+        /** 下門電插鎖。 */
+        public HilleverTools.HilleverPack ctrlLowerElectricLock(boolean open) {
+            return ctrlKitchenLight(open);
+        }
+
+        /** 當場讀一次流道微動開關。 */
+        public HilleverMachineIo.SensorInputs queryCurrentChuteInputs() {
+            HilleverMachineIo.SensorInputs inputs = null;
+            try {
+                LockCtrlRS485Lock.lock();
+                if (LockCtrlRS485SP != null) {
+                    try {
+                        inputs = HilleverMachineIo.querySensorInputs(LockCtrlRS485SP, 0);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            } finally {
+                try {
+                    LockCtrlRS485Lock.unlock();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return inputs;
+        }
+
+        /** 上門磁吸鎖。 */
+        public HilleverTools.HilleverPack ctrlUpperMagneticLock(boolean open) {
+            HilleverTools.HilleverPack rios = null;
+            try {
+                LockCtrlRS485Lock.lock();
+                if (LockCtrlRS485SP != null) {
+                    try {
+                        rios = HilleverMachineIo.setUpperMagneticLock(LockCtrlRS485SP, 0, open);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            } finally {
+                try {
+                    LockCtrlRS485Lock.unlock();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return rios;
+        }
+
+        /**
+         * 換補門鎖：同時開或關上門電插鎖、下門電插鎖、上門磁吸鎖。
+         *
+         * @return 三道都成功才是 true
+         */
+        public boolean ctrlPatchDoorLocks(boolean open) {
+            markUpperDoorCommand();
+            markLowerDoorCommand();
+            HilleverTools.HilleverPack upper = null;
+            HilleverTools.HilleverPack lower = null;
+            HilleverTools.HilleverPack magnetic = null;
+            try {
+                LockCtrlRS485Lock.lock();
+                if (LockCtrlRS485SP == null) {
+                    return false;
+                }
+                try {
+                    upper = HilleverMachineIo.setUpperElectricLock(LockCtrlRS485SP, 0, open);
+                    lower = HilleverMachineIo.setLowerElectricLock(LockCtrlRS485SP, 0, open);
+                    magnetic = HilleverMachineIo.setUpperMagneticLock(LockCtrlRS485SP, 0, open);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } finally {
+                try {
+                    LockCtrlRS485Lock.unlock();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return lockCommandOk(upper) && lockCommandOk(lower) && lockCommandOk(magnetic);
+        }
+
+        private boolean lockCommandOk(HilleverTools.HilleverPack pack) {
+            return pack != null && HilleverTools.isOperationSuccess(pack);
         }
 
 
@@ -2804,6 +3130,23 @@ public class SerialCoreManager extends SerialCoreManagerBase {
             return rios;
         }
 
+        private void logCoinAcceptMask(int previous, int mask) {
+            logCoinAcceptBit(previous, mask, FCKC01Tools.INHIBIT_ONE_YUAN_BIT, "1元");
+            logCoinAcceptBit(previous, mask, FCKC01Tools.INHIBIT_FIVE_YUAN_BIT, "5元");
+            logCoinAcceptBit(previous, mask, FCKC01Tools.INHIBIT_TEN_YUAN_BIT, "10元");
+            logCoinAcceptBit(previous, mask, FCKC01Tools.INHIBIT_FIFTY_YUAN_BIT, "50元");
+        }
+
+        private void logCoinAcceptBit(int previous, int mask, int bit, String name) {
+            boolean nowStopped = (mask & bit) == 0;
+            boolean wasStopped = previous >= 0 && (previous & bit) == 0;
+            if (nowStopped && !wasStopped) {
+                BaseFragment.saveICheckLog(name + "已滿，停止收取" + name);
+            } else if (!nowStopped && wasStopped) {
+                BaseFragment.saveICheckLog(name + "未滿，恢復收取" + name);
+            }
+        }
+
         private void receiveCoinFCKC01() {
             CoinMoneyReceiveFlag = MONEY_RECEIVE_FLAG_ING;
             try {
@@ -2814,6 +3157,7 @@ public class SerialCoreManager extends SerialCoreManagerBase {
             boolean is_over = false;
             boolean is_conn = false;
             boolean is_start_deposit = false;
+            int appliedCoinMask = -1;
             boolean check_last_cmd = false;
             boolean last_cmd_end = false;
             long last_end_time = 0;
@@ -2883,9 +3227,12 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                                     }
 
                                     ReaderTools.Sleep(300);
-                                    o = FCKC01Tools.ModifyInhibitX6(CoinReceiveRS232SP, 1, true);
+                                    int mask = PatchManager.coinAcceptMask(mContext);
+                                    o = FCKC01Tools.ModifyInhibitStatus(CoinReceiveRS232SP, 1, mask);
                                     if (FCKC01Tools.isSuccess(o)) {
                                         is_start_deposit = true;
+                                        logCoinAcceptMask(-1, mask);
+                                        appliedCoinMask = mask;
                                     } else {
                                         saveFCKC01Pack("啟用投幣", o);
                                     }
@@ -2912,6 +3259,21 @@ public class SerialCoreManager extends SerialCoreManagerBase {
                                 if (!check_last_cmd) {
                                     check_last_cmd = true;
                                     last_end_time = System.currentTimeMillis();
+                                }
+                            }
+
+                            if (!check_last_cmd) {
+                                try {
+                                    int mask = PatchManager.coinAcceptMask(mContext);
+                                    if (mask != appliedCoinMask) {
+                                        FCKC01Tools.FCKC01Pack maskPack = FCKC01Tools.ModifyInhibitStatus(CoinReceiveRS232SP, 1, mask);
+                                        if (FCKC01Tools.isSuccess(maskPack)) {
+                                            logCoinAcceptMask(appliedCoinMask, mask);
+                                            appliedCoinMask = mask;
+                                        }
+                                    }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
                                 }
                             }
 
@@ -4568,6 +4930,29 @@ public class SerialCoreManager extends SerialCoreManagerBase {
             AWSIotPublishLog obj = new AWSIotPublishLog();
             obj.Topic = AwsIotMqttService.getKioskDeviceStatusTopic();
             JSONObject c = status.convIOTJSON();
+            obj.JSONObj = c;
+            AwsIotMqttService.addPushLog(obj);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * 鎖控板狀態。OtherStatus1 為接點 JSON，展開成同層欄位一併送到設備狀態 topic。
+     */
+    public void pushLockCtrlStatus(KioskDeviceStatus status) {
+        try {
+            AWSIotPublishLog obj = new AWSIotPublishLog();
+            obj.Topic = AwsIotMqttService.getKioskDeviceStatusTopic();
+            JSONObject c = status.convIOTJSON();
+            if (status.OtherStatus1 != null && status.OtherStatus1.startsWith("{")) {
+                JSONObject io = new JSONObject(status.OtherStatus1);
+                java.util.Iterator<String> keys = io.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    c.put(key, io.get(key));
+                }
+            }
             obj.JSONObj = c;
             AwsIotMqttService.addPushLog(obj);
         } catch (Exception e) {
